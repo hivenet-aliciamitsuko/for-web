@@ -9,8 +9,8 @@ import {
 } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
+import { Server, User } from "@stoat/lib";
 import { useQuery } from "@tanstack/solid-query";
-import { Server, User } from "stoat.js";
 import { decodeTime } from "ulid";
 
 import {

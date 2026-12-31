@@ -2,19 +2,15 @@ import { Show, createResource } from "solid-js";
 
 import { Trans } from "@lingui/solid/macro";
 import { useNavigate } from "@solidjs/router";
-import { PublicBot, ServerMember, User } from "stoat.js";
+import { PublicBot, ServerMember, User } from "@stoat/lib";
 import { styled } from "styled-system/jsx";
 
 import { UserContextMenu } from "@revolt/app";
 import { useClient } from "@revolt/client";
 import { useModals } from "@revolt/modal";
 
-import MdCancel from "@material-design-icons/svg/filled/cancel.svg?component-solid";
-import MdEdit from "@material-design-icons/svg/filled/edit.svg?component-solid";
-import MdMoreVert from "@material-design-icons/svg/filled/more_vert.svg?component-solid";
-
 import { Button, IconButton } from "../../design";
-import { iconSize } from "../../utils";
+import { Symbol } from "../../utils";
 
 /**
  * Actions shown on profile cards
@@ -51,16 +47,17 @@ export function ProfileActions(props: {
    * Open edit menu
    */
   function openEdit() {
+    const member = props.member;
     openModal(
-      props.member
-        ? { type: "server_identity", member: props.member }
+      member
+        ? { type: "server_identity", member }
         : { type: "settings", config: "user" },
     );
-    if (!props.member) props.onClose();
+    if (!member) props.onClose();
   }
 
   return (
-    <Actions width={props.width}>
+    <Actions data-component="profile" data-part="actions" width={props.width}>
       <Show when={props.user.relationship === "None" && !props.user.bot}>
         <Button onPress={() => props.user.addFriend()}>Add Friend</Button>
       </Show>
@@ -69,7 +66,7 @@ export function ProfileActions(props: {
           Accept friend request
         </Button>
         <IconButton onPress={() => props.user.removeFriend()}>
-          <MdCancel />
+          <Symbol fill>cancel</Symbol>
         </IconButton>
       </Show>
       <Show when={props.user.relationship === "Outgoing"}>
@@ -106,7 +103,9 @@ export function ProfileActions(props: {
         }
       >
         <IconButton onPress={openEdit}>
-          <MdEdit {...iconSize(16)} />
+          <Symbol size={16} fill>
+            edit
+          </Symbol>
         </IconButton>
       </Show>
 
@@ -122,7 +121,7 @@ export function ProfileActions(props: {
           contextMenuHandler: "click",
         }}
       >
-        <MdMoreVert />
+        <Symbol>more_vert</Symbol>
       </IconButton>
     </Actions>
   );

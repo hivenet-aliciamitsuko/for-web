@@ -1,11 +1,11 @@
 import { Trans } from "@lingui/solid/macro";
+import { Server } from "@stoat/lib";
+import { Show } from "solid-js";
 
 import { useModals } from "@revolt/modal";
 import { ServerFolder, useState } from "@revolt/state";
 
-import MdDelete from "@material-design-icons/svg/outlined/delete.svg?component-solid";
-import MdDriveFileRenameOutline from "@material-design-icons/svg/outlined/drive_file_rename_outline.svg?component-solid";
-
+import { Symbol } from "@revolt/ui";
 import {
   ContextMenu,
   ContextMenuButton,
@@ -15,7 +15,10 @@ import {
 /**
  * Context menu for server folders
  */
-export function ServerFolderContextMenu(props: { folder: ServerFolder }) {
+export function ServerFolderContextMenu(props: {
+  folder: ServerFolder;
+  servers: Server[];
+}) {
   const state = useState();
   const { openModal } = useModals();
 
@@ -36,13 +39,39 @@ export function ServerFolderContextMenu(props: { folder: ServerFolder }) {
     state.ordering.deleteFolder(props.folder.id);
   }
 
+  function hasUnread() {
+    return props.servers.some((server) => server.unread);
+  }
+
+  function markAsRead() {
+    props.servers
+      .filter((server) => server.unread)
+      .forEach((server) => server.ack());
+  }
+
   return (
     <ContextMenu>
-      <ContextMenuButton icon={MdDriveFileRenameOutline} onClick={rename}>
+      <Show when={hasUnread()}>
+        <ContextMenuButton
+          icon={<Symbol size={16}>mark_chat_read</Symbol>}
+          onClick={markAsRead}
+        >
+          <Trans>Mark folder as read</Trans>
+        </ContextMenuButton>
+        <ContextMenuDivider />
+      </Show>
+      <ContextMenuButton
+        icon={<Symbol size={16}>drive_file_rename</Symbol>}
+        onClick={rename}
+      >
         <Trans>Edit folder</Trans>
       </ContextMenuButton>
       <ContextMenuDivider />
-      <ContextMenuButton icon={MdDelete} destructive onClick={remove}>
+      <ContextMenuButton
+        icon={<Symbol size={16}>delete</Symbol>}
+        destructive
+        onClick={remove}
+      >
         <Trans>Delete folder</Trans>
       </ContextMenuButton>
     </ContextMenu>

@@ -11,6 +11,7 @@ import { Motion, Presence } from "solid-motionone";
 import { cva } from "styled-system/css";
 
 import { typography } from "../../design";
+import { usePart } from "../../utils/selectorHooks";
 import { Symbol } from "../../utils/Symbol";
 
 type Side = "above" | "onScreen" | "below";
@@ -93,7 +94,20 @@ export function useUnreadCallout(list: Accessor<HTMLElement | undefined>) {
     const nearest =
       current.direction === "above" ? candidates.at(-1) : candidates.at(0);
 
-    nearest?.element.scrollIntoView({ behavior: "smooth", block: "center" });
+    const container = list();
+    if (!nearest || !container) return;
+
+    // Scroll the list itself, scrollIntoView drags the page up on iOS
+    const offset =
+      nearest.element.getBoundingClientRect().top -
+      container.getBoundingClientRect().top +
+      container.scrollTop;
+
+    container.scrollTo({
+      top:
+        offset - container.clientHeight / 2 + nearest.element.clientHeight / 2,
+      behavior: "smooth",
+    });
   }
 
   createEffect(() => {
@@ -157,12 +171,16 @@ export function UnreadCallout(props: {
   list: Accessor<HTMLElement | undefined>;
 }) {
   const { callout, scrollToUnread } = useUnreadCallout(() => props.list());
+  const part = usePart();
 
   return (
     <Presence>
       <Show when={callout()}>
         {(current) => (
           <Motion.button
+            {...part("unread-callout")}
+            data-direction={current().direction}
+            data-mentioned={current().mentions > 0 || undefined}
             class={calloutStyles({
               placement: current().direction === "above" ? "top" : "bottom",
               mentions: current().mentions > 0,
@@ -228,14 +246,18 @@ const calloutStyles = cva({
     },
     mentions: {
       true: {
-        fill: "var(--md-sys-color-on-error)",
-        color: "var(--md-sys-color-on-error)",
-        background: "var(--md-sys-color-error)",
+        fill: "var(--unread-callout-mention-foreground, var(--md-sys-color-on-error))",
+        color:
+          "var(--unread-callout-mention-foreground, var(--md-sys-color-on-error))",
+        background:
+          "var(--unread-callout-mention-background, var(--md-sys-color-error))",
       },
       false: {
-        fill: "var(--md-sys-color-on-primary)",
-        color: "var(--md-sys-color-on-primary)",
-        background: "var(--md-sys-color-primary)",
+        fill: "var(--unread-callout-foreground, var(--md-sys-color-on-primary))",
+        color:
+          "var(--unread-callout-foreground, var(--md-sys-color-on-primary))",
+        background:
+          "var(--unread-callout-background, var(--md-sys-color-primary))",
       },
     },
   },

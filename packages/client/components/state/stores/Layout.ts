@@ -13,14 +13,7 @@ export enum LAYOUT_SECTIONS {
   MENTION_REPLY = "MENTION_REPLY",
   MATURE = "nsfw",
 }
-
-/**
- * How many recently opened channels to remember
- *
- * Enough to cover the handful you actually move between; past that the list
- * stops being "recent" and becomes a second, worse channel list.
- */
-const RECENT_CHANNEL_MEMORY = 20;
+const MAX_RECENT_CHANNELS = 20;
 
 export interface TypeLayout {
   /**
@@ -39,16 +32,16 @@ export interface TypeLayout {
   activePath: Record<TypeLayout["activeInterface"], string>;
 
   /**
-   * Channels opened recently, most recent first
-   */
-  recentChannels: string[];
-
-  /**
    * Open (or closed) sections of the UI
    *
    * Only the contrary is ever stored
    */
   openSections: Record<string, boolean>;
+
+  /**
+   * Last visited channels
+   */
+  recentChannelIds: string[];
 }
 
 /**
@@ -77,8 +70,8 @@ export class Layout extends AbstractStore<"layout", TypeLayout> {
     return {
       activeInterface: "home",
       activePath: {},
-      recentChannels: [],
       openSections: {},
+      recentChannelIds: [],
     };
   }
 
@@ -90,12 +83,6 @@ export class Layout extends AbstractStore<"layout", TypeLayout> {
 
     if (typeof input.activeInterface === "string") {
       layout.activeInterface = input.activeInterface;
-    }
-
-    if (Array.isArray(input.recentChannels)) {
-      layout.recentChannels = input.recentChannels
-        .filter((id) => typeof id === "string")
-        .slice(0, RECENT_CHANNEL_MEMORY);
     }
 
     if (typeof input.activePath === "object") {
@@ -116,34 +103,17 @@ export class Layout extends AbstractStore<"layout", TypeLayout> {
       }
     }
 
+    if (Array.isArray(input.recentChannelIds)) {
+      layout.recentChannelIds = [
+        ...new Set(
+          input.recentChannelIds.filter(
+            (id): id is string => typeof id === "string",
+          ),
+        ),
+      ].slice(0, MAX_RECENT_CHANNELS);
+    }
+
     return layout;
-  }
-
-  /**
-   * Note that a channel was opened
-   *
-   * Nothing else in the app records this: `activePath` keeps a single location
-   * per section, which answers "where was I" but not "where do I keep going".
-   * @param channelId Channel
-   */
-  recordChannelVisit(channelId: string) {
-    const recent = this.get().recentChannels;
-    if (recent[0] === channelId) return;
-
-    this.set(
-      "recentChannels",
-      [channelId, ...recent.filter((id) => id !== channelId)].slice(
-        0,
-        RECENT_CHANNEL_MEMORY,
-      ),
-    );
-  }
-
-  /**
-   * Channels opened recently, most recent first
-   */
-  recentChannels() {
-    return this.get().recentChannels;
   }
 
   /**
@@ -218,5 +188,25 @@ export class Layout extends AbstractStore<"layout", TypeLayout> {
       !this.getSectionState(id, defaultValue),
       defaultValue,
     );
+  }
+
+  /**
+   * Set recent channels up to 20 of them
+   * @param id channel ID
+   */
+  pushRecentChannel(id: string) {
+    const current = this.get().recentChannelIds;
+    const next = [id, ...current.filter((x) => x !== id)].slice(
+      0,
+      MAX_RECENT_CHANNELS,
+    );
+    this.set("recentChannelIds", next);
+  }
+
+  /**
+   * Get the list of recently visited channel IDs, most recent first
+   */
+  getRecentChannelIds() {
+    return this.get().recentChannelIds;
   }
 }

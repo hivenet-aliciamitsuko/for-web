@@ -9,10 +9,10 @@ import {
 } from "solid-js";
 
 import { useLingui } from "@lingui/solid/macro";
-import { Channel } from "stoat.js";
+import { Channel } from "@stoat/lib";
 
 import { useClient } from "@revolt/client";
-import { debounce } from "@revolt/common";
+import { debounce, useDevice } from "@revolt/common";
 import { createIsTimedOut } from "@revolt/common/lib/createIsTimedOut";
 import { useInstance } from "@revolt/instance";
 import { createKeybind, Keybind, KeybindAction } from "@revolt/keybinds";
@@ -23,6 +23,7 @@ import {
   FileCarousel,
   FileDropAnywhereCollector,
   FilePasteCollector,
+  HookScope,
   humanFileSize,
   IconButton,
   MessageBox,
@@ -51,6 +52,7 @@ export function MessageComposition(props: Props) {
   const { t } = useLingui();
   const client = useClient();
   const { limits } = useInstance();
+  const { layout } = useDevice();
   const { showError } = useModals();
 
   const isTimedOut = createIsTimedOut(
@@ -73,16 +75,37 @@ export function MessageComposition(props: Props) {
     return state.draft.getDraft(props.channel.id);
   }
 
+  // Keep replied-to messages from being trimmed while their preview is
+  // shown; the cleanup unprotects them as replies are removed or the
+  // composer unmounts
+  createEffect(() => {
+    const ids = (draft().replies ?? []).map((reply) => reply.id);
+    const controller = client().messageController;
+    for (const id of ids) controller.protect(id);
+    onCleanup(() => {
+      for (const id of ids) controller.unprotect(id);
+    });
+  });
+
   const messageLength = () => draft().content?.length ?? 0;
   const maxMessageLength = () => limits().message_length;
   const isAlmostTooLong = () => messageLength() > maxMessageLength() - 200;
   const wayTooLong = () => messageLength() > maxMessageLength() + 9999;
 
+  // Sending is blocked while previewing the server as a role
+  const readOnly = () => !!props.channel.server?.readOnly;
+  const forceEnableSendButton = () => layout() === "phone";
+
+  const sendButtonEnabled = () =>
+    forceEnableSendButton() ||
+    (state.settings.getValue("accessibility:show_send_button") ?? false);
+
   // Can the user upload files here?
   const canUploadFiles = createMemo(() => {
     return (
       props.channel.havePermission("SendMessage") &&
-      props.channel.havePermission("UploadFiles")
+      props.channel.havePermission("UploadFiles") &&
+      !readOnly()
     );
   });
 
@@ -125,6 +148,13 @@ export function MessageComposition(props: Props) {
       () => setInitialValue([currentValue()]),
       { defer: true },
     ),
+  );
+
+  // The editor is recreated when a preview or timeout ends, so start it from the draft
+  createEffect(
+    on([readOnly, isTimedOut], () => setInitialValue([currentValue()]), {
+      defer: true,
+    }),
   );
 
   createEffect(
@@ -322,7 +352,7 @@ export function MessageComposition(props: Props) {
   const searchSpace = useSearchSpace(() => props.channel, client);
 
   return (
-    <>
+    <HookScope value="composer">
       <Show when={state.draft.hasAdditionalElements(props.channel.id)}>
         <Keybind
           keybind={KeybindAction.CHAT_REMOVE_COMPOSITION_ELEMENT}
@@ -380,7 +410,12 @@ export function MessageComposition(props: Props) {
             fallback={<MessageBox.InlineIcon size="short" />}
           >
             <MessageBox.InlineIcon>
-              <IconButton onPress={addFile}>
+              <IconButton
+                data-component="composer"
+                data-part="action"
+                data-action="upload"
+                onPress={addFile}
+              >
                 <Symbol>add</Symbol>
               </IconButton>
             </MessageBox.InlineIcon>
@@ -390,6 +425,11 @@ export function MessageComposition(props: Props) {
           <MessageBox.ActionContainer column>
             <Show when={isAlmostTooLong()}>
               <MessageBox.FloatingAction
+                data-component="composer"
+                data-part="counter"
+                data-over-limit={
+                  messageLength() > maxMessageLength() || undefined
+                }
                 size="normal"
                 error={messageLength() > maxMessageLength()}
               >
@@ -412,13 +452,23 @@ export function MessageComposition(props: Props) {
                       }
                     >
                       <MessageBox.InlineIcon>
-                        <IconButton onPress={triggerProps.onClickGif}>
+                        <IconButton
+                          data-component="composer"
+                          data-part="action"
+                          data-action="gif"
+                          onPress={triggerProps.onClickGif}
+                        >
                           <Symbol>gif</Symbol>
                         </IconButton>
                       </MessageBox.InlineIcon>
                     </Show>
                     <MessageBox.InlineIcon>
-                      <IconButton onPress={triggerProps.onClickEmoji}>
+                      <IconButton
+                        data-component="composer"
+                        data-part="action"
+                        data-action="emoji"
+                        onPress={triggerProps.onClickEmoji}
+                      >
                         <Symbol>mood</Symbol>
                       </IconButton>
                     </MessageBox.InlineIcon>
@@ -437,22 +487,29 @@ export function MessageComposition(props: Props) {
               : t`Message ${props.channel.name}`
         }
         sendingAllowed={
-          props.channel.havePermission("SendMessage") && !isTimedOut()
+          props.channel.havePermission("SendMessage") &&
+          !isTimedOut() &&
+          !readOnly()
         }
         timeoutActive={isTimedOut()}
+        previewActive={
+          readOnly() && props.channel.havePermission("SendMessage")
+        }
         autoCompleteSearchSpace={searchSpace}
         updateDraftSelection={(start, end) =>
           state.draft.setSelection(props.channel.id, start, end)
         }
-        hasActionsAppend={
-          state.settings.getValue("appearance:show_send_button") || false
-        }
+        hasActionsAppend={sendButtonEnabled()}
         actionsAppend={
-          <Show when={state.settings.getValue("appearance:show_send_button")}>
+          <Show when={sendButtonEnabled()}>
             <IconButton
+              data-component="composer"
+              data-part="action"
+              data-action="send"
               _compositionSendMessage
               size="sm"
-              variant={canSend() ? "filled" : "tonal"}
+              variant="filled"
+              selected={canSend()}
               shape="square"
               isDisabled={!canSend()}
               onPress={sendMessage}
@@ -466,6 +523,6 @@ export function MessageComposition(props: Props) {
         <FilePasteCollector onFiles={onFiles} />
         <FileDropAnywhereCollector onFiles={onFiles} />
       </Show>
-    </>
+    </HookScope>
   );
 }

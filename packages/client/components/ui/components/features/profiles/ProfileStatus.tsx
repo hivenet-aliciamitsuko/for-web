@@ -1,7 +1,7 @@
 import { Show } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
-import { User } from "stoat.js";
+import { User } from "@stoat/lib";
 import { styled } from "styled-system/jsx";
 
 import { Text, typography } from "../../design";
@@ -13,7 +13,7 @@ export function ProfileStatus(props: { user: User }) {
 
   return (
     <Show when={props.user.status?.text}>
-      <ProfileCard>
+      <ProfileCard data-component="profile" data-part="status">
         <Text class="title" size="large">
           <Trans>Status</Trans>
         </Text>

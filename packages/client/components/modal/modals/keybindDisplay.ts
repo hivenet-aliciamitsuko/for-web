@@ -36,7 +36,9 @@ export function displaySequence(
 ): string[] | undefined {
   // one binding matches any character rather than a named key; it is explained
   // in prose instead of being drawn as a keycap
-  if (sequence.some((key) => key instanceof RegExp)) return undefined;
+  // unbound actions have no keys at all
+  if (!sequence.length || sequence.some((key) => key instanceof RegExp))
+    return undefined;
 
   return (sequence as string[])
     .toSorted((a, b) => {
@@ -69,7 +71,7 @@ export const SHORTCUT_SECTIONS: {
   {
     id: "navigation",
     actions: [
-      KeybindAction.NAVIGATION_QUICK_SWITCHER,
+      KeybindAction.QUICK_SWITCH,
       KeybindAction.NAVIGATION_CHANNEL_UP,
       KeybindAction.NAVIGATION_CHANNEL_DOWN,
       KeybindAction.NAVIGATION_SERVER_UP,

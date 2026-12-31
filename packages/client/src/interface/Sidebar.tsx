@@ -1,7 +1,7 @@
 import { Component, JSX, Match, Show, Switch, createMemo } from "solid-js";
 import { styled } from "styled-system/jsx";
 
-import { Channel, Server as ServerI } from "stoat.js";
+import { Channel, Server as ServerI } from "@stoat/lib";
 
 import {
   CategoryContextMenu,
@@ -48,7 +48,7 @@ export const Sidebar = (props: {
   const location = useLocation();
 
   return (
-    <MainBar class="main_bar">
+    <MainBar class="main_bar" data-component="app" data-part="sidebar">
       <ServerList
         orderedServers={state.ordering.orderedServers(client())}
         orderedEntries={state.ordering.orderedEntries(client())}

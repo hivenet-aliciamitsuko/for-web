@@ -10,7 +10,9 @@ import {
   UnicodeEmoji,
   UnicodeEmojiPacks,
 } from "@revolt/markdown/emoji/UnicodeEmoji";
+import { useModals } from "@revolt/modal";
 import { useState } from "@revolt/state";
+import { CUSTOM_CSS_MAX_LENGTH } from "@revolt/state/stores/Theme";
 import {
   Avatar,
   Button,
@@ -20,10 +22,14 @@ import {
   IconButton,
   MenuItem,
   MessageContainer,
+  Notice,
   Row,
-  Slider,
+  Slider2,
+  Symbol,
   Text,
+  TextField,
 } from "@revolt/ui";
+import { exitSafeMode, isSafeMode } from "@revolt/ui/themes";
 import {
   FONT_KEYS,
   FONTS,
@@ -33,7 +39,10 @@ import {
   MonospaceFonts,
 } from "@revolt/ui/themes/fonts";
 
-import MDPalette from "@material-design-icons/svg/outlined/palette.svg?component-solid";
+import SDCornerCircular from "../../../../../../public/assets/icons/corner_circular.svg?component-solid";
+import SDCornerOther from "../../../../../../public/assets/icons/corner_other.svg?component-solid";
+import SDCornerRounded from "../../../../../../public/assets/icons/corner_rounded.svg?component-solid";
+import SDCornerSharp from "../../../../../../public/assets/icons/corner_sharp.svg?component-solid";
 
 /**
  * All appearance options for the client
@@ -43,6 +52,7 @@ export function AppearanceMenu() {
   const state = useState();
   const { t } = useLingui();
   const [pickerRef, setPickerRef] = createSignal<HTMLDivElement>();
+  const { openModal } = useModals();
 
   function loadFonts() {
     for (const f in FONTS) FONTS[f as Fonts].load();
@@ -118,7 +128,7 @@ export function AppearanceMenu() {
               size="md"
               onPress={() => pickerRef()?.click()}
             >
-              <MDPalette />
+              <Symbol>palette</Symbol>
             </IconButton>
             <input
               ref={setPickerRef}
@@ -176,7 +186,7 @@ export function AppearanceMenu() {
               cursor: "pointer",
             })}
           >
-            <MdColorize />
+            <Symbol>colorize</Symbol>
           </div> */}
           </Row>
 
@@ -338,7 +348,7 @@ export function AppearanceMenu() {
         <Text class="label">
           <Trans>Message Size</Trans>
         </Text>
-        <Slider
+        <Slider2
           min={12}
           max={24}
           value={state.theme.messageSize}
@@ -351,7 +361,7 @@ export function AppearanceMenu() {
       <Text class="label">
         <Trans>Message Group Spacing</Trans>
       </Text>
-      <Slider
+      <Slider2
         min={0}
         max={16}
         value={state.theme.messageGroupSpacing}
@@ -360,6 +370,74 @@ export function AppearanceMenu() {
         }
       />
 
+      <Text class="label">
+        <Trans>Profile Picture shape</Trans>
+      </Text>
+      <Row justify="stretch">
+        <Button
+          group="standard"
+          groupActive={state.theme.avatarRadius === 0}
+          onPress={() => (state.theme.avatarRadius = 0)}
+        >
+          <Row justify align>
+            <SDCornerSharp
+              class={css({ flex: "none !important" })}
+              width={25}
+              height={25}
+            />
+            <Trans>Sharp</Trans>
+          </Row>
+        </Button>
+        <Button
+          group="standard"
+          groupActive={state.theme.avatarRadius === 15}
+          onPress={() => (state.theme.avatarRadius = 15)}
+        >
+          <Row justify align>
+            <SDCornerRounded
+              class={css({ flex: "none !important" })}
+              width={25}
+              height={25}
+            />
+            <Trans>Rounded</Trans>
+          </Row>
+        </Button>
+        <Button
+          group="standard"
+          groupActive={state.theme.avatarRadius === 50}
+          onPress={() => (state.theme.avatarRadius = 50)}
+        >
+          <Row justify align>
+            <SDCornerCircular
+              class={css({ flex: "none !important" })}
+              width={25}
+              height={25}
+            />
+            <Trans>Circular</Trans>
+          </Row>
+        </Button>
+        <Button
+          group="standard"
+          groupActive={
+            (state.theme.avatarRadius > 0 && state.theme.avatarRadius < 15) ||
+            (state.theme.avatarRadius > 15 && state.theme.avatarRadius < 50)
+          }
+          onPress={() => openModal({ type: "avatar_radius" })}
+        >
+          <Row justify align>
+            <SDCornerOther
+              class={css({ flex: "none !important" })}
+              width={25}
+              height={25}
+            />
+            <Trans>Custom</Trans>
+          </Row>
+        </Button>
+      </Row>
+
+      <Text class="label">
+        <Trans>Interface Font</Trans>
+      </Text>
       <FloatingSelect
         label={t`Interface Font`}
         value={state.theme.interfaceFont}
@@ -399,18 +477,6 @@ export function AppearanceMenu() {
           <Trans>Chat Input</Trans>
         </Text>
 
-        <Checkbox
-          checked={state.settings.getValue("appearance:show_send_button")}
-          onChange={(event) =>
-            state.settings.setValue(
-              "appearance:show_send_button",
-              event.currentTarget.checked,
-            )
-          }
-        >
-          <Trans>Show send message button</Trans>
-        </Checkbox>
-
         <FloatingSelect
           label={t`Emoji Pack (affects your messages only)`}
           value={state.settings.getValue("appearance:unicode_emoji")}
@@ -425,6 +491,58 @@ export function AppearanceMenu() {
             {(pack) => <EmojiPack pack={pack} />}
           </For>
         </FloatingSelect>
+      </Column>
+
+      <Column>
+        <Text class="title" size="small">
+          <Trans>Custom CSS</Trans>
+        </Text>
+
+        <Show when={isSafeMode}>
+          <Notice icon="shield">
+            <Trans>
+              Safe mode is on, so your custom CSS is not applied. You can still
+              edit it below.
+            </Trans>{" "}
+            <button
+              type="button"
+              class={inlineLink}
+              onClick={() => exitSafeMode(state)}
+            >
+              <Trans>Exit safe mode</Trans>
+            </button>
+          </Notice>
+        </Show>
+
+        <Notice icon="warning">
+          <Trans>
+            Only use CSS you trust. Custom CSS can load content from other
+            websites, which can reveal your IP address and details about what is
+            on screen, and it can hide or change parts of the app. If something
+            breaks, reload or restart the app three times within a minute to
+            turn it off.
+          </Trans>
+        </Notice>
+
+        <Checkbox
+          checked={state.theme.customCssEnabled}
+          onChange={state.theme.toggleCustomCss}
+        >
+          <Trans>Apply custom CSS</Trans>
+        </Checkbox>
+
+        <TextField
+          variant="outlined"
+          label={t`Custom CSS`}
+          rows={12}
+          maxlength={CUSTOM_CSS_MAX_LENGTH}
+          spellcheck={false}
+          autocapitalize="none"
+          autocorrect="off"
+          value={state.theme.customCss}
+          oninput={(e) => (state.theme.customCss = e.currentTarget.value)}
+          class={css({ fontFamily: "var(--fonts-monospace)" })}
+        />
       </Column>
     </Column>
   );
@@ -473,4 +591,15 @@ const MessagePreview = styled("div", {
     padding: "var(--gap-md)",
     gap: "var(--message-group-spacing)",
   },
+});
+
+const inlineLink = css({
+  display: "inline",
+  padding: 0,
+  border: "none",
+  background: "none",
+  font: "inherit",
+  color: "var(--md-sys-color-primary)",
+  textDecoration: "underline",
+  cursor: "pointer",
 });

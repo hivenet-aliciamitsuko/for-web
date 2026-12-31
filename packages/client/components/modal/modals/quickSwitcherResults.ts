@@ -1,4 +1,4 @@
-import type { Channel, Client, Server, User } from "stoat.js";
+import type { Channel, Client, Server, User } from "@stoat/lib";
 
 /**
  * Somewhere the switcher can take you

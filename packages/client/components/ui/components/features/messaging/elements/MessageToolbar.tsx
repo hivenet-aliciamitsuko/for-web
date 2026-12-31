@@ -8,13 +8,7 @@ import { useUser } from "@revolt/client";
 import { useModals } from "@revolt/modal";
 import { useState } from "@revolt/state";
 import { Ripple } from "@revolt/ui/components/design";
-import { iconSize } from "@revolt/ui/components/utils";
-
-import MdDelete from "@material-design-icons/svg/outlined/delete.svg?component-solid";
-import MdEdit from "@material-design-icons/svg/outlined/edit.svg?component-solid";
-import MdEmojiEmotions from "@material-design-icons/svg/outlined/emoji_emotions.svg?component-solid";
-import MdMoreVert from "@material-design-icons/svg/outlined/more_vert.svg?component-solid";
-import MdReply from "@material-design-icons/svg/outlined/reply.svg?component-solid";
+import { Symbol } from "@revolt/ui/components/utils";
 
 export function MessageToolbar() {
   const user = useUser();
@@ -41,33 +35,42 @@ export function MessageToolbar() {
   }
 
   return (
-    <Base class="Toolbar">
+    <Base class="Toolbar" data-component="message" data-part="toolbar">
       <Show when={message?.channel?.havePermission("SendMessage")}>
         <div
           class={tool()}
+          data-component="message"
+          data-part="action"
+          data-action="reply"
           onClick={() => state.draft.addReply(message!, user()!.id)}
         >
           <Ripple />
-          <MdReply {...iconSize(20)} />
+          <Symbol size={20}>reply</Symbol>
         </div>
       </Show>
       <Show when={message?.channel?.havePermission("React")}>
         <div
           ref={reactRef}
           class={tool()}
+          data-component="message"
+          data-part="action"
+          data-action="react"
           onClick={(e) => reactPicker!()?.onClickEmoji(e, reactRef)}
         >
           <Ripple />
-          <MdEmojiEmotions {...iconSize(20)} />
+          <Symbol size={20}>mood</Symbol>
         </div>
       </Show>
       <Show when={message?.author?.self}>
         <div
           class={tool()}
+          data-component="message"
+          data-part="action"
+          data-action="edit"
           onClick={() => state.draft.setEditingMessage(message)}
         >
           <Ripple />
-          <MdEdit {...iconSize(20)} />
+          <Symbol size={20}>edit</Symbol>
         </div>
       </Show>
       <Show
@@ -76,13 +79,22 @@ export function MessageToolbar() {
           message?.channel?.havePermission("ManageMessages")
         }
       >
-        <div class={tool()} onClick={deleteMessage}>
+        <div
+          class={tool()}
+          data-component="message"
+          data-part="action"
+          data-action="delete"
+          onClick={deleteMessage}
+        >
           <Ripple />
-          <MdDelete {...iconSize(20)} />
+          <Symbol size={20}>delete</Symbol>
         </div>
       </Show>
       <div
         class={tool()}
+        data-component="message"
+        data-part="action"
+        data-action="more"
         use:floating={{
           contextMenu: () => (
             <MessageContextMenu message={message!} reactPicker={reactPicker} />
@@ -91,7 +103,7 @@ export function MessageToolbar() {
         }}
       >
         <Ripple />
-        <MdMoreVert {...iconSize(20)} />
+        <Symbol size={20}>more_vert</Symbol>
       </div>
     </Base>
   );
@@ -107,11 +119,13 @@ const Base = styled("div", {
 
     display: "none",
     overflow: "hidden",
-    borderRadius: "var(--borderRadius-xs)",
-    boxShadow: "0 0 3px var(--md-sys-color-shadow)",
+    borderRadius: "var(--message-toolbar-radius, var(--borderRadius-xs))",
+    boxShadow: "var(--md-sys-elevation-2)",
 
-    fill: "var(--md-sys-color-on-secondary-container)",
-    background: "var(--md-sys-color-secondary-container)",
+    color:
+      "var(--message-toolbar-foreground, var(--md-sys-color-on-secondary-container))",
+    background:
+      "var(--message-toolbar-background, var(--md-sys-color-secondary-container))",
   },
 });
 

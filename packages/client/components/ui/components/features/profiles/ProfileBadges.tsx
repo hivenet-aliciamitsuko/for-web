@@ -2,7 +2,7 @@ import { BiSolidShield } from "solid-icons/bi";
 import { Show } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
-import { User, UserBadges } from "stoat.js";
+import { User, UserBadges } from "@stoat/lib";
 import { styled } from "styled-system/jsx";
 
 import badgeJoke1 from "../../../../../public/assets/badges/amog.svg";
@@ -24,7 +24,7 @@ export function ProfileBadges(props: { user: User }) {
 
   return (
     <Show when={props.user.badges}>
-      <ProfileCard>
+      <ProfileCard data-component="profile" data-part="badges">
         <Text class="title" size="large">
           <Trans>Badges</Trans>
         </Text>

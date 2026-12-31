@@ -10,7 +10,7 @@ import {
   TextSystemMessage,
   UserModeratedSystemMessage,
   UserSystemMessage,
-} from "stoat.js";
+} from "@stoat/lib";
 
 import { useNavigate, useSmartParams } from "@revolt/routing";
 import { useState } from "@revolt/state";
@@ -192,14 +192,19 @@ export function NotificationsWorker() {
       body = t`Sent ${message.attachments!.length} attachments`;
     }
 
-    // Don't continue if we don't have notification permissions
+    // Don't continue without notification permissions (iOS only has Notification in home screen apps)
     if (
+      typeof Notification === "undefined" ||
       Notification.permission !== "granted" ||
       state.settings.desktopNotificationsState !== "allowed"
     )
       return;
 
     sound.playSound("message");
+
+    // Capture the path now: the message may be trimmed before the
+    // notification is clicked
+    const path = message.path;
 
     const notification = new Notification(title!, {
       icon,
@@ -214,13 +219,14 @@ export function NotificationsWorker() {
 
     notification.addEventListener("click", () => {
       window.focus();
-      navigate(message.path);
+      navigate(path);
     });
   }
 
   createEffect(() => {
-    client().addListener("messageCreate", onMessage);
-    onCleanup(() => client().removeListener("messageCreate", onMessage));
+    const c = client();
+    c.addListener("messageCreate", onMessage);
+    onCleanup(() => c.removeListener("messageCreate", onMessage));
   });
 
   /**

@@ -1,19 +1,12 @@
 import { Show } from "solid-js";
 
 import { Trans } from "@lingui/solid/macro";
-import type { API } from "stoat.js";
-import { Channel, Server } from "stoat.js";
+import type { API } from "@stoat/lib";
+import { Channel, Server } from "@stoat/lib";
 
 import { useModals } from "@revolt/modal";
 import { useState } from "@revolt/state";
-
-import MdBadge from "@material-design-icons/svg/outlined/badge.svg?component-solid";
-import MdDelete from "@material-design-icons/svg/outlined/delete.svg?component-solid";
-import MdEdit from "@material-design-icons/svg/outlined/edit.svg?component-solid";
-import MdGrid3x3 from "@material-design-icons/svg/outlined/grid_3x3.svg?component-solid";
-import MdHeadsetMic from "@material-design-icons/svg/outlined/headset_mic.svg?component-solid";
-import MdLibraryAdd from "@material-design-icons/svg/outlined/library_add.svg?component-solid";
-import MdMarkChatRead from "@material-design-icons/svg/outlined/mark_chat_read.svg?component-solid";
+import { Symbol } from "@revolt/ui";
 
 import {
   ContextMenu,
@@ -104,7 +97,10 @@ export function CategoryContextMenu(props: {
   return (
     <ContextMenu>
       <Show when={hasUnread()}>
-        <ContextMenuButton icon={MdMarkChatRead} onClick={markAsRead}>
+        <ContextMenuButton
+          icon={<Symbol size={16}>mark_chat_read</Symbol>}
+          onClick={markAsRead}
+        >
           <Trans>Mark as read</Trans>
         </ContextMenuButton>
         <ContextMenuDivider />
@@ -112,24 +108,34 @@ export function CategoryContextMenu(props: {
 
       <Show when={props.server.havePermission("ManageChannel")}>
         <ContextMenuButton
-          icon={MdGrid3x3}
+          icon={<Symbol size={16}>grid_3x3</Symbol>}
           onClick={() => createChannel("Text")}
         >
           <Trans>Create channel</Trans>
         </ContextMenuButton>
         <ContextMenuButton
-          icon={MdHeadsetMic}
+          icon={<Symbol size={16}>headset_mic</Symbol>}
           onClick={() => createChannel("Voice")}
         >
           <Trans>Create voice channel</Trans>
         </ContextMenuButton>
-        <ContextMenuButton icon={MdLibraryAdd} onClick={createCategory}>
+        <ContextMenuButton
+          icon={<Symbol size={16}>library_add</Symbol>}
+          onClick={createCategory}
+        >
           <Trans>Create category</Trans>
         </ContextMenuButton>
-        <ContextMenuButton icon={MdEdit} onClick={editCategoryName}>
+        <ContextMenuButton
+          icon={<Symbol size={16}>edit</Symbol>}
+          onClick={editCategoryName}
+        >
           <Trans>Rename category</Trans>
         </ContextMenuButton>
-        <ContextMenuButton icon={MdDelete} onClick={deleteCategory} destructive>
+        <ContextMenuButton
+          icon={<Symbol size={16}>delete</Symbol>}
+          onClick={deleteCategory}
+          destructive
+        >
           <Trans>Delete category</Trans>
         </ContextMenuButton>
       </Show>
@@ -139,7 +145,10 @@ export function CategoryContextMenu(props: {
       </Show>
 
       <Show when={state.settings.getValue("advanced:copy_id")}>
-        <ContextMenuButton icon={MdBadge} onClick={copyId}>
+        <ContextMenuButton
+          icon={<Symbol size={16}>badge</Symbol>}
+          onClick={copyId}
+        >
           <Trans>Copy category ID</Trans>
         </ContextMenuButton>
       </Show>

@@ -37,7 +37,7 @@ import {
  * the only way to navigate a large account without hunting through sidebars.
  */
 export function QuickSwitcherModal(
-  props: DialogProps & Modals & { type: "quick_switcher" },
+  props: DialogProps & Modals & { type: "quick_switch" },
 ) {
   const { t } = useLingui();
   const client = useClient();
@@ -55,7 +55,7 @@ export function QuickSwitcherModal(
       client(),
       state.ordering.orderedServers(client()),
       state.ordering.orderedConversations(client()),
-      state.layout.recentChannels(),
+      state.layout.getRecentChannelIds(),
       query(),
     ),
   );

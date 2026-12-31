@@ -1,8 +1,8 @@
 import { For, Match, Switch, createMemo, createSignal } from "solid-js";
 
 import { Trans } from "@lingui/solid/macro";
-import type { Channel, Client, Server, User } from "stoat.js";
-import { UserPermission } from "stoat.js";
+import type { Channel, Client, Server, User } from "@stoat/lib";
+import { UserPermission } from "@stoat/lib";
 
 import { useClient } from "@revolt/client";
 import { useInstance } from "@revolt/instance";

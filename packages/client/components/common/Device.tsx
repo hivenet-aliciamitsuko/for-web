@@ -54,11 +54,26 @@ export class Device {
       navigator.maxTouchPoints > 1);
 
   /**
+   * Whether this device can play VP9 WebM.
+   * iOS says it can, but the video never actually moves, so it always gets MP4.
+   */
+  readonly canPlayVp9 =
+    !this.isIOSTouch &&
+    !!document.createElement("video").canPlayType('video/webm; codecs="vp9"');
+
+  /**
    * Whether this device supports touch input.
    */
   readonly hasTouch =
     typeof window !== "undefined" &&
     ("ontouchstart" in window || navigator.maxTouchPoints > 0);
+
+  /** Whether this is a Mac, for key labels and default keybinds */
+  readonly isMac = navigator.platform.startsWith("Mac");
+
+  /** Whether the primary input is a touchscreen (includes tablets) */
+  readonly hasCoarsePointer =
+    typeof window !== "undefined" && matchMedia("(pointer: coarse)").matches;
 
   private pMedia;
   private tMedia;
@@ -79,45 +94,7 @@ export class Device {
     if (this.isPWA && navigator.virtualKeyboard) {
       navigator.virtualKeyboard.overlaysContent = true;
     }
-
-    if (this.isIOSTouch && window.visualViewport) {
-      this.trackKeyboard(window.visualViewport);
-    }
   }
-
-  /**
-   * Track visible viewport on iOS to adjust layout when on-screen keyboard opens
-   */
-  private trackKeyboard(viewport: VisualViewport) {
-    const update = () => {
-      const keyboardHeight = Math.max(
-        0,
-        document.documentElement.clientHeight -
-          viewport.height -
-          viewport.offsetTop,
-      );
-
-      const style = document.documentElement.style;
-      style.setProperty("--keyboard-inset", `${keyboardHeight}px`);
-
-      // Safari may still pan the visible area down when focusing an input,
-      // so follow it rather than letting the header slide off screen
-      style.setProperty(
-        "--viewport-offset-top",
-        `${Math.max(0, viewport.offsetTop)}px`,
-      );
-    };
-
-    viewport.addEventListener("resize", update);
-    viewport.addEventListener("scroll", update);
-
-    this.untrackKeyboard = () => {
-      viewport.removeEventListener("resize", update);
-      viewport.removeEventListener("scroll", update);
-    };
-  }
-
-  private untrackKeyboard?: () => void;
 
   onLayout = () => {
     this.setLayout(
@@ -131,7 +108,6 @@ export class Device {
 
   destroy = () => {
     this.pMedia.onchange = this.tMedia.onchange = null;
-    this.untrackKeyboard?.();
   };
 
   get isWakeLocked(): boolean {

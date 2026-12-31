@@ -5,20 +5,20 @@ import type {
   CompletionContext,
   CompletionResult,
 } from "@codemirror/autocomplete";
-import { User } from "stoat.js";
+import { User } from "@stoat/lib";
 
 import { useClient } from "@revolt/client";
 import {
   isRegionalIndicator,
   UNICODE_EMOJI_PACK_PUA,
-  UNICODE_ZWNJ,
   unicodeEmojiUrl,
 } from "@revolt/markdown/emoji/UnicodeEmoji";
+import { UNICODE_ZWNJ } from "@revolt/markdown/emoji/util";
 import { useState } from "@revolt/state";
+import { EMOJI_KEYS, getEmojiByShorthand } from "@revolt/ui/emojis";
 
 import { AutoCompleteSearchSpace } from "../../utils/autoComplete";
 
-import { EMOJI_KEYS, getEmojiByShorthand } from "@revolt/ui/emojis";
 import { isInCodeBlock } from "./codeMirrorCommon";
 
 const MAPPED_EMOJI_KEYS = EMOJI_KEYS.values()
@@ -29,6 +29,7 @@ const MAPPED_EMOJI_KEYS = EMOJI_KEYS.values()
         type: "emoji",
         label: `:${id}:`,
         apply: getEmojiByShorthand(id)?.emoji,
+        id: id,
       }) as Completion,
   );
 
@@ -63,6 +64,7 @@ export function codeMirrorAutoCompleteSource(
         label: `:${emoji.name}:`,
         apply: `:${emoji.id}: `,
         url: emoji.url,
+        id: emoji.id,
       })),
     );
   });
@@ -162,7 +164,7 @@ export function codeMirrorAutoCompleteSource(
     }
 
     const token = context.matchBefore(RE_match);
-    if (!token) return null;
+    if (!token || token.text.length <= 2) return null;
     const normalizedText = token.text.normalize("NFKC");
     switch (normalizedText[0]) {
       case ":": {

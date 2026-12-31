@@ -3,7 +3,6 @@
  *
  * Missing from Material 3 specification:
  * - App bars
- * - Button groups
  * - FAB menu
  * - Split button
  * - Cards
@@ -11,7 +10,6 @@
  * - Chips
  * - Date & time pickers
  * - Divider
- * - Loading indicator (we want this!)
  * - Progress indicator: Linear
  * - Menus
  * - Navigation bar
@@ -19,8 +17,6 @@
  * - Search
  * - Sheets (N/A desktop)
  * - Range Sliders
- * - Switch
- * - Tabs
  * - Toolbars
  * - Tooltips
  */
@@ -47,9 +43,11 @@ export { CircularProgress } from "./LoadingProgress";
 export { LoadingScreen } from "./LoadingScreen";
 export { MenuItem } from "./Menu";
 export { MenuButton } from "./MenuButton";
+export { Notice } from "./Notice";
 export { Radio2 } from "./Radio";
 export { Ripple } from "./Ripple";
-export { Slider } from "./Slider";
+export { Searchbar } from "./Searchbar";
+export { type Slider2Props, Slider, Slider2 } from "./Slider";
 export {
   type ShowSnackbarOptions,
   type SnackbarItem,
@@ -59,6 +57,7 @@ export {
   useSnackbar,
 } from "./Snackbar";
 export { Switch } from "./Switch";
+export { TabGroup } from "./Tabs";
 export { Text, typography } from "./Text";
 export { TextEditor } from "./TextEditor";
 export { TextField } from "./TextField";

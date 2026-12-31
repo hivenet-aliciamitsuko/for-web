@@ -48,7 +48,7 @@ export default defineConfig({
     }),
     VitePWA({
       srcDir: "src",
-      registerType: "autoUpdate",
+      registerType: "prompt",
       filename: "serviceWorker.ts",
       strategies: "injectManifest",
       injectManifest: {
@@ -68,8 +68,8 @@ export default defineConfig({
         scope: pwaScope,
         display_override: ["window-controls-overlay"],
         display: "standalone",
-        background_color: "#101823",
-        theme_color: "#101823",
+        background_color: "#191919",
+        theme_color: "#191919",
         icons: [
           {
             src: `${base}assets/web/android-chrome-192x192.png`,
@@ -134,6 +134,7 @@ export default defineConfig({
         }),
         {},
       ),
+      "@stoat/lib": resolve(__dirname, "src/lib"),
     },
   },
 });

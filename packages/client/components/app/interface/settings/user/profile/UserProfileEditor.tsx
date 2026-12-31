@@ -2,8 +2,8 @@ import { createFormControl, createFormGroup, IFormGroup } from "solid-forms";
 import { createEffect, createSignal, JSX, on, Show } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
+import { API, User, UserProfile } from "@stoat/lib";
 import { useQueryClient } from "@tanstack/solid-query";
-import { API, User, UserProfile } from "stoat.js";
 
 import { useClient } from "@revolt/client";
 import { useInstance } from "@revolt/instance";
@@ -13,10 +13,9 @@ import {
   Column,
   Form2,
   Row,
+  Symbol,
   Text,
 } from "@revolt/ui";
-
-import MdBadge from "@material-design-icons/svg/filled/badge.svg?component-solid";
 
 import { useModals } from "@revolt/modal";
 import { cropProcess } from "@revolt/modal/modals/CropProcess";
@@ -261,7 +260,7 @@ export function UserProfileEditor(props: Props) {
         />
         <Show when={!props.user.bot}>
           <CategoryButton
-            icon={<MdBadge />}
+            icon={<Symbol>badge</Symbol>}
             action="chevron"
             description={
               <Trans>Go to account settings to edit your username</Trans>

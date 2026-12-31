@@ -1,7 +1,7 @@
 import { Match, Show, Switch, createMemo, createResource } from "solid-js";
 
 import { Trans } from "@lingui/solid/macro";
-import { PublicChannelInvite, ServerPublicInvite } from "stoat.js";
+import { PublicChannelInvite, ServerPublicInvite } from "@stoat/lib";
 import { styled } from "styled-system/jsx";
 
 import { useApi, useClient } from "@revolt/client";

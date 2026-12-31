@@ -6,6 +6,7 @@ import { type ActiveModal } from ".";
 import { AddBotModal } from "./modals/AddBot";
 import { AddFriendModal } from "./modals/AddFriend";
 import { AddMembersToGroupModal } from "./modals/AddMembersToGroup";
+import { AvatarRadiusModal } from "./modals/AvatarRadius";
 import { BanMemberModal } from "./modals/BanMember";
 import { BanNonMemberModal } from "./modals/BanNonMember";
 import { ChangelogModal } from "./modals/Changelog";
@@ -69,6 +70,7 @@ import { UserProfileModal } from "./modals/UserProfile";
 import { UserProfileMutualFriendsModal } from "./modals/UserProfileMutualFriends";
 import { UserProfileMutualGroupsModal } from "./modals/UserProfileMutualGroups";
 import { UserProfileRolesModal } from "./modals/UserProfileRoles";
+import { ViewAsRoleModal } from "./modals/ViewAsRole";
 
 /**
  * Render the modal
@@ -167,8 +169,6 @@ export function RenderModal(props: ActiveModal & { onClose: () => void }) {
       return <OnboardingModal {...modalProps} />;
     case "policy_change":
       return <PolicyChangeModal {...modalProps} />;
-    case "quick_switcher":
-      return <QuickSwitcherModal {...modalProps} />;
     case "rename_session":
       return <RenameSessionModal {...modalProps} />;
     case "report_content":
@@ -201,6 +201,8 @@ export function RenderModal(props: ActiveModal & { onClose: () => void }) {
       return <RemoveMemberModal {...modalProps} />;
     case "pin_message":
       return <PinMessageModal {...modalProps} />;
+    case "avatar_radius":
+      return <AvatarRadiusModal {...modalProps} />;
     case "screen_share_settings":
       return <ScreenShareSettingsModal {...modalProps} />;
     case "screen_share_picker":
@@ -219,7 +221,11 @@ export function RenderModal(props: ActiveModal & { onClose: () => void }) {
       return <SwapUserModal {...modalProps} />;
     case "transfer_ownership":
       return <TransferOwnershipModal {...modalProps} />;
+    case "view_as_role":
+      return <ViewAsRoleModal {...modalProps} />;
 
+    case "quick_switch":
+      return <QuickSwitcherModal {...modalProps} />;
     default:
       console.error(
         "Failed to create modal for",

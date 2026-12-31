@@ -2,7 +2,7 @@ import { createFormControl, createFormGroup } from "solid-forms";
 import { For, Match, Switch } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
-import { API, Message as MessageI, Server, User } from "stoat.js";
+import { API, Message as MessageI, Server, User } from "@stoat/lib";
 import { cva } from "styled-system/css";
 
 import { Message } from "@revolt/app";
@@ -210,7 +210,8 @@ const contentContainer = cva({
     maxHeight: "80vh",
     overflowY: "hidden",
     "& > div": {
-      marginTop: "0 !important",
+      // more specific than the message's own group spacing
+      marginTop: "0",
       pointerEvents: "none",
       userSelect: "none",
     },

@@ -1,4 +1,3 @@
-import { TrackReference } from "solid-livekit-components";
 import {
   API,
   Bot,
@@ -18,8 +17,9 @@ import {
   Session,
   File as StoatFile,
   User,
-  VideoEmbed,
-} from "stoat.js";
+  WebsiteEmbed,
+} from "@stoat/lib";
+import { TrackReference } from "solid-livekit-components";
 
 import type { SettingsConfigurations } from "@revolt/app";
 import { CategoryData } from "@revolt/app/menus/CategoryContextMenu";
@@ -111,6 +111,7 @@ export type Modals =
   | {
       type: "delete_bot";
       bot: Bot;
+      onDelete: () => void;
     }
   | {
       type: "delete_channel";
@@ -132,6 +133,7 @@ export type Modals =
   | {
       type: "delete_server";
       server: Server;
+      onDelete: () => void;
     }
   | {
       type: "delete_role";
@@ -161,8 +163,9 @@ export type Modals =
   | {
       type: "image_viewer";
       embed?: ImageEmbed;
-      gif?: VideoEmbed;
+      gif?: WebsiteEmbed;
       file?: StoatFile;
+      originalUrl?: string;
     }
   | {
       type: "join_server";
@@ -206,9 +209,6 @@ export type Modals =
       type: "policy_change";
       changes: ProtocolV1["types"]["policyChange"][];
       acknowledge: () => Promise<void>;
-    }
-  | {
-      type: "quick_switcher";
     }
   | {
       type: "rename_session";
@@ -378,4 +378,14 @@ export type Modals =
     }
   | {
       type: "swap_user";
+    }
+  | {
+      type: "quick_switch";
+    }
+  | {
+      type: "avatar_radius";
+    }
+  | {
+      type: "view_as_role";
+      server: Server;
     };

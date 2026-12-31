@@ -1,7 +1,6 @@
 import { Trans, useLingui } from "@lingui/solid/macro";
-import { Server } from "stoat.js";
+import { Server } from "@stoat/lib";
 
-import { useUser } from "@revolt/client";
 import { TextWithEmoji } from "@revolt/markdown";
 import { useModals } from "@revolt/modal";
 import { ColouredText } from "@revolt/ui";
@@ -91,8 +90,7 @@ const Config: SettingsConfiguration<Server> = {
    * @returns List
    */
   list(server, onClose) {
-    const user = useUser();
-    const { openModal } = useModals();
+    const { openModal, pop } = useModals();
 
     return {
       context: server,
@@ -108,7 +106,7 @@ const Config: SettingsConfiguration<Server> = {
             },
             {
               id: "discover",
-              hidden: !(server.ownerId === user()?.id),
+              hidden: !server.hasOwnerPrivileges,
               icon: <Symbol size={20}>public</Symbol>,
               title: <Trans>Discover</Trans>,
             },
@@ -169,7 +167,7 @@ const Config: SettingsConfiguration<Server> = {
           ],
         },
         {
-          hidden: !(server.ownerId === user()?.id),
+          hidden: !server.hasOwnerPrivileges,
           entries: [
             {
               icon: (
@@ -189,6 +187,7 @@ const Config: SettingsConfiguration<Server> = {
                 openModal({
                   type: "delete_server",
                   server,
+                  onDelete: () => pop(),
                 });
               },
             },

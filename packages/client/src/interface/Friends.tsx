@@ -11,7 +11,7 @@ import {
 
 import { Trans, useLingui } from "@lingui/solid/macro";
 import { VirtualContainer } from "@minht11/solid-virtual-container";
-import type { User } from "stoat.js";
+import type { User } from "@stoat/lib";
 import { styled } from "styled-system/jsx";
 
 import { UserContextMenu } from "@revolt/app";
@@ -22,6 +22,7 @@ import {
   Badge,
   Deferred,
   Header,
+  HookScope,
   IconButton,
   List,
   ListItem,
@@ -104,12 +105,14 @@ export function Friends() {
 
   return (
     <Base>
-      <Header placement="primary">
-        <HeaderIcon>
-          <Symbol>group</Symbol>
-        </HeaderIcon>
-        <Trans>Friends</Trans>
-      </Header>
+      <HookScope value="friends-header">
+        <Header placement="primary">
+          <HeaderIcon>
+            <Symbol>group</Symbol>
+          </HeaderIcon>
+          <Trans>Friends</Trans>
+        </Header>
+      </HookScope>
 
       <main class={main()}>
         <div
@@ -170,7 +173,7 @@ export function Friends() {
               <Switch
                 fallback={
                   <People
-                    title="Online"
+                    title={t`Online`}
                     users={lists().online}
                     scrollTargetElement={targetSignal}
                   />
@@ -178,26 +181,26 @@ export function Friends() {
               >
                 <Match when={page() === "all"}>
                   <People
-                    title="All"
+                    title={t`All`}
                     users={lists().friends}
                     scrollTargetElement={targetSignal}
                   />
                 </Match>
                 <Match when={page() === "pending"}>
                   <People
-                    title="Incoming"
+                    title={t`Incoming`}
                     users={lists().incoming}
                     scrollTargetElement={targetSignal}
                   />
                   <People
-                    title="Outgoing"
+                    title={t`Outgoing`}
                     users={lists().outgoing}
                     scrollTargetElement={targetSignal}
                   />
                 </Match>
                 <Match when={page() === "blocked"}>
                   <People
-                    title="Blocked"
+                    title={t`Blocked`}
                     users={lists().blocked}
                     scrollTargetElement={targetSignal}
                   />
@@ -243,11 +246,7 @@ function People(props: {
         // width: 100% needs to be removed from listentry below for this to work ^^^
       >
         {(item) => (
-          <ContainerListEntry
-            style={{
-              ...item.style,
-            }}
-          >
+          <ContainerListEntry style={item.style}>
             <Entry
               role="listitem"
               tabIndex={item.tabIndex}

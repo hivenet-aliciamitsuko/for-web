@@ -13,7 +13,7 @@ import {
 import { Portal } from "solid-js/web";
 
 import { createResizeObserver } from "@solid-primitives/resize-observer";
-import { Channel } from "stoat.js";
+import { Channel } from "@stoat/lib";
 import { styled } from "styled-system/jsx";
 
 import { useVoice } from "@revolt/rtc";
@@ -141,7 +141,10 @@ export function VoiceCallCardContext(props: { children: JSX.Element }) {
   function setFloat(float: FloatType) {
     const sty = ref!.style,
       x = float[1] === "l" ? PAD_X : `calc(100vw - var(--flt-w) - ${PAD_X})`,
-      y = float[0] === "t" ? PAD_Y : `calc(100vh - var(--flt-h) - ${PAD_Y})`;
+      y =
+        float[0] === "t"
+          ? `calc(var(--inset-top) + ${PAD_Y})`
+          : `calc(100dvh - var(--inset-bottom) - var(--flt-h) - ${PAD_Y})`;
     sty.transform = `translate(${x}, ${y})`;
     sty.width = "";
     sty.height = "";
@@ -168,7 +171,11 @@ export function VoiceCallCardContext(props: { children: JSX.Element }) {
         if (document.fullscreenElement) {
           document.exitFullscreen();
         }
-        document.getElementById("floating")?.requestFullscreen();
+        // iPhone has no element fullscreen, so stick to the CSS layout there
+        const floating = document.getElementById("floating");
+        if (floating?.requestFullscreen) {
+          floating.requestFullscreen().catch(() => {});
+        }
       }
     } else if (document.fullscreenElement) {
       document.exitFullscreen();
@@ -206,7 +213,10 @@ export function VoiceCallCardContext(props: { children: JSX.Element }) {
 
 const Float = styled("div", {
   base: {
+    // Anchor to the viewport, the transform below does the positioning
     position: "fixed",
+    top: 0,
+    left: 0,
     zIndex: 10,
     pointerEvents: "none",
     transition: "all .3s cubic-bezier(1, 0, 0, 1)",
@@ -223,8 +233,8 @@ const Float = styled("div", {
     },
     fullscreen: {
       true: {
-        zIndex: 100,
-        height: "100vh",
+        zIndex: 90,
+        height: "100dvh",
         top: 0,
         // Width is set by floating logic in effect above
       },
@@ -348,7 +358,8 @@ const Card = styled("div", {
     transitionTimingFunction: "ease-in-out",
 
     borderRadius: "var(--borderRadius-lg)",
-    background: "var(--md-sys-color-secondary-container)",
+    background: "var(--md-sys-color-surface-container-high)",
+    color: "var(--md-sys-color-on-surface)",
   },
   variants: {
     active: {

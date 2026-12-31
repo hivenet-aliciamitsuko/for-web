@@ -56,13 +56,35 @@ export default defineConfig({
             background: "transparent",
           },
           "5%": {
-            background: "var(--md-sys-color-primary-container)",
+            background:
+              "var(--message-highlight-background, var(--md-sys-color-primary-container))",
+            color:
+              "var(--message-highlight-foreground, var(--md-sys-color-on-primary-container))",
           },
           "95%": {
-            background: "var(--md-sys-color-primary-container)",
+            background:
+              "var(--message-highlight-background, var(--md-sys-color-primary-container))",
+            color:
+              "var(--message-highlight-foreground, var(--md-sys-color-on-primary-container))",
           },
           "100%": {
             background: "transparent",
+          },
+        },
+        highlightMessageInfo: {
+          "0%": {
+            color: "inherit",
+          },
+          "5%": {
+            color:
+              "var(--message-highlight-foreground, var(--md-sys-color-on-primary-container))",
+          },
+          "95%": {
+            color:
+              "var(--message-highlight-foreground, var(--md-sys-color-on-primary-container))",
+          },
+          "100%": {
+            color: "inherit",
           },
         },
         skeletonShimmer: {

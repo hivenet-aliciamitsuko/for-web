@@ -3,11 +3,12 @@ import {
   createSignal,
   JSX,
   Match,
+  on,
   onCleanup,
   Switch,
 } from "solid-js";
 
-import { Server } from "stoat.js";
+import { Server } from "@stoat/lib";
 import { styled } from "styled-system/jsx";
 
 import { ChannelContextMenu, ServerContextMenu } from "@revolt/app";
@@ -18,13 +19,20 @@ import { State } from "@revolt/client/Controller";
 import { NotificationsWorker } from "@revolt/client/NotificationsWorker";
 import { Keybind, KeybindAction } from "@revolt/keybinds";
 import { useModals } from "@revolt/modal";
-import { Navigate, useBeforeLeave, useLocation } from "@revolt/routing";
+import {
+  Navigate,
+  paramsFromPathname,
+  useBeforeLeave,
+  useLocation,
+} from "@revolt/routing";
 import { useState } from "@revolt/state";
 import { LAYOUT_SECTIONS } from "@revolt/state/stores/Layout";
-import { LoadingScreen } from "@revolt/ui";
+import { LoadingScreen, useSnackbar } from "@revolt/ui";
 
+import { useLingui } from "@lingui/solid/macro";
 import { SlideDrawer } from "../components/ui/components/navigation/SlideDrawer";
 import { Sidebar } from "./interface/Sidebar";
+import { pendingUpdate } from "./serviceWorkerInterface";
 
 /**
  * Application layout
@@ -32,7 +40,10 @@ import { Sidebar } from "./interface/Sidebar";
 const Interface = (props: { children: JSX.Element }) => {
   const state = useState();
   const client = useClient();
-  const { openModal, isOpen } = useModals();
+  const snackbar = useSnackbar();
+
+  const { t } = useLingui();
+  const { openModal, modals, remove, isOpen } = useModals();
   const { isLoggedIn, isSwapping, lifecycle } = useClientLifecycle();
   const { pathname } = useLocation();
 
@@ -43,6 +54,8 @@ const Interface = (props: { children: JSX.Element }) => {
         openModal({ type: "settings", config: "user" });
       } else if (typeof e.to === "string") {
         state.layout.setLastActivePath(e.to);
+        const params = paramsFromPathname(e.to);
+        if (params.channelId) state.layout.pushRecentChannel(params.channelId);
       }
     }
   });
@@ -52,6 +65,25 @@ const Interface = (props: { children: JSX.Element }) => {
       state.auth.setNextPath(pathname);
     }
   });
+
+  createEffect(
+    on(pendingUpdate, (reload) => {
+      if (
+        !reload ||
+        (window.native && window.desktopConfig?.get()?.customFrame)
+      )
+        return;
+
+      snackbar.show({
+        message: t`An update was downloaded and is ready to install.`,
+        action: t`Install update`,
+        onAction: reload,
+        closeOnAction: true,
+        autoCloseDelay: 1e4, // Close after 10 seconds have passed
+        closeable: true,
+      });
+    }),
+  );
 
   function isDisconnected() {
     return [
@@ -63,16 +95,20 @@ const Interface = (props: { children: JSX.Element }) => {
   }
 
   //Drawer slider for mobile
-  let rootRef, sDrawer: SlideDrawer | undefined;
+  let rootRef, sDrawer: SlideDrawer | undefined, sDrawerEl: HTMLElement;
   const [contRef, setContRef] = createSignal<HTMLDivElement>();
   function rstLayout() {
     state.layout.setSectionState(LAYOUT_SECTIONS.PRIMARY_SIDEBAR, false, false);
     state.layout.setSectionState(LAYOUT_SECTIONS.MEMBER_SIDEBAR, false, true);
   }
   createEffect(() => {
-    //Create drawer
+    //Create drawer, again if Content is recreated (e.g. switching accounts)
     const cont = contRef();
-    if (cont && !sDrawer) sDrawer = new SlideDrawer(cont, rootRef!);
+    if (cont && cont !== sDrawerEl) {
+      sDrawer?.delete();
+      sDrawer = new SlideDrawer(cont, rootRef!);
+      sDrawerEl = cont;
+    }
     //Update on layout change
     if (sDrawer) {
       const en = sDrawer.enabled;
@@ -89,20 +125,31 @@ const Interface = (props: { children: JSX.Element }) => {
 
   return (
     <MessageCache client={client()}>
-      <AppRoot ref={rootRef} class="app_root">
+      <AppRoot
+        ref={rootRef}
+        class="app_root"
+        data-component="app"
+        data-part="root"
+      >
         <Titlebar />
         <Switch fallback={<LoadingScreen />}>
           <Match when={!isLoggedIn()}>
             <Navigate href="/login" />
           </Match>
           <Match when={lifecycle.loadedOnce()}>
-            {/* mounted here rather than globally so the switcher can assume a
-                client that has finished loading its channels and servers */}
             <Keybind
-              keybind={KeybindAction.NAVIGATION_QUICK_SWITCHER}
+              keybind={KeybindAction.QUICK_SWITCH}
               onPressed={() => {
-                if (isOpen("quick_switcher")) return;
-                openModal({ type: "quick_switcher" });
+                const top = [...modals].reverse().find((m) => m.show);
+                if (top?.props.type === "quick_switch") {
+                  remove(top.id);
+                  return;
+                }
+                if (
+                  !modals.some((m) => m.show && m.props.type === "quick_switch")
+                ) {
+                  openModal({ type: "quick_switch" });
+                }
               }}
             />
             <Keybind
@@ -114,7 +161,9 @@ const Interface = (props: { children: JSX.Element }) => {
             />
             <Layout
               disconnected={isDisconnected()}
-              style={{ "flex-grow": 1, "min-height": 0 }}
+              data-component="app"
+              data-part="layout"
+              data-disconnected={isDisconnected() ? "" : undefined}
               onDragOver={(e) => {
                 if (e.dataTransfer) e.dataTransfer.dropEffect = "none";
               }}
@@ -138,6 +187,16 @@ const Interface = (props: { children: JSX.Element }) => {
               <Content
                 ref={setContRef}
                 class="app_body"
+                data-component="app"
+                data-part="content"
+                data-sidebar-collapsed={
+                  state.layout.getSectionState(
+                    LAYOUT_SECTIONS.PRIMARY_SIDEBAR,
+                    true,
+                  )
+                    ? undefined
+                    : ""
+                }
                 sidebar={state.layout.getSectionState(
                   LAYOUT_SECTIONS.PRIMARY_SIDEBAR,
                   true,
@@ -169,18 +228,28 @@ const AppRoot = styled("div", {
 const Layout = styled("div", {
   base: {
     display: "flex",
+    flexGrow: 1,
     height: "100%",
     minWidth: 0,
+    minHeight: 0,
   },
   variants: {
     disconnected: {
+      //Shadow paints the home indicator area below in the same colour
       true: {
-        color: "var(--md-sys-color-on-primary-container)",
-        background: "var(--md-sys-color-primary-container)",
+        color:
+          "var(--app-disconnected-foreground, var(--md-sys-color-on-primary-container))",
+        background:
+          "var(--app-disconnected-background, var(--md-sys-color-primary-container))",
+        boxShadow:
+          "0 var(--inset-bottom) 0 0 var(--app-disconnected-background, var(--md-sys-color-primary-container))",
       },
       false: {
-        color: "var(--md-sys-color-outline)",
-        background: "var(--md-sys-color-surface-container-high)",
+        color: "var(--app-foreground, var(--md-sys-color-outline))",
+        background:
+          "var(--app-background, var(--md-sys-color-surface-container-high))",
+        boxShadow:
+          "0 var(--inset-bottom) 0 0 var(--app-background, var(--md-sys-color-surface-container-high))",
       },
     },
   },
@@ -191,7 +260,10 @@ const Layout = styled("div", {
  */
 const Content = styled("div", {
   base: {
-    background: "var(--md-sys-color-surface-container-low)",
+    background:
+      "var(--app-content-background, var(--md-sys-color-surface-container-low))",
+    boxShadow:
+      "0 var(--inset-bottom) 0 0 var(--app-content-inset-background, var(--md-sys-color-surface-container-lowest))",
     display: "flex",
     width: "100%",
     minWidth: 0,
@@ -199,9 +271,11 @@ const Content = styled("div", {
   variants: {
     sidebar: {
       false: {
-        paddingLeft: "var(--gap-md)",
-        borderTopLeftRadius: "var(--borderRadius-lg)",
-        borderBottomLeftRadius: "var(--borderRadius-lg)",
+        paddingLeft: "var(--app-content-padding, var(--gap-md))",
+        borderTopLeftRadius:
+          "var(--app-content-radius, var(--borderRadius-lg))",
+        borderBottomLeftRadius:
+          "var(--app-content-radius, var(--borderRadius-lg))",
         overflow: "hidden",
 
         _tablet: {

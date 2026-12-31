@@ -22,6 +22,7 @@ import { AbstractStore, Store } from "./stores";
 import { Auth, TypeAuth } from "./stores/Auth";
 import { Draft } from "./stores/Draft";
 import { Experiments } from "./stores/Experiments";
+import { Favourites } from "./stores/Favourites";
 import { Keybinds } from "./stores/Keybinds";
 import { Layout } from "./stores/Layout";
 import { LinkSafety } from "./stores/LinkSafety";
@@ -87,6 +88,7 @@ export class State {
   auth = new Auth(this);
   draft = new Draft(this);
   experiments = new Experiments(this);
+  favourites = new Favourites(this);
   keybinds = new Keybinds(this);
   layout = new Layout(this);
   linkSafety = new LinkSafety(this);
@@ -214,19 +216,24 @@ export class State {
   }
 
   /**
+   * Write any queued changes to disk now, e.g. before reloading the page
+   */
+  async flush() {
+    const writes = [];
+    for (const [timeout, write] of WriteQueue.values()) {
+      clearTimeout(timeout);
+      writes.push(write());
+    }
+    await Promise.all(writes);
+  }
+
+  /**
    * Hydrate the state from disk and run side-effects.
    * Global should only run on init; Local runs whenever session changes
    */
   async hydrate(global = false) {
     //Wait for write queue to finish
-    if ((global || this.db) && WriteQueue.size) {
-      const p = [];
-      for (const w of WriteQueue.values()) {
-        clearTimeout(w[0]);
-        p.push(w[1]());
-      }
-      await Promise.all(p);
-    }
+    if ((global || this.db) && WriteQueue.size) await this.flush();
 
     let storeKeys: DOMStringList | undefined;
     if (global) {

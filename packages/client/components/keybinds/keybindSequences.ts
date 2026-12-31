@@ -8,7 +8,6 @@ export const DEFAULT_SEQUENCES: Record<KeybindAction, (string | RegExp)[]> = {
   [KeybindAction.NAVIGATION_CHANNEL_DOWN]: ["Alt", "ArrowDown"],
   [KeybindAction.NAVIGATION_SERVER_UP]: ["Control", "Alt", "ArrowUp"],
   [KeybindAction.NAVIGATION_SERVER_DOWN]: ["Control", "Alt", "ArrowDown"],
-  [KeybindAction.NAVIGATION_QUICK_SWITCHER]: ["Control", "k"],
   [KeybindAction.CHAT_SEARCH]: ["Control", "f"],
   [KeybindAction.SHOW_SHORTCUTS]: ["Control", "/"],
   [KeybindAction.CHAT_JUMP_END]: ["Escape"],
@@ -19,6 +18,12 @@ export const DEFAULT_SEQUENCES: Record<KeybindAction, (string | RegExp)[]> = {
   [KeybindAction.CLOSE_MODAL]: ["Escape"],
   [KeybindAction.CLOSE_FLOATING]: ["Escape"],
   [KeybindAction.CLOSE_SIDEBAR]: ["Escape"],
+  [KeybindAction.QUICK_SWITCH]: ["Control", "k"],
+  // Ctrl+Shift+M/D are taken by the browser (profiles, bookmark all tabs)
+  [KeybindAction.VOICE_TOGGLE_MUTE]: ["Alt", "Shift", "m"],
+  [KeybindAction.VOICE_TOGGLE_DEAFEN]: ["Alt", "Shift", "d"],
+  [KeybindAction.VOICE_PUSH_TO_TALK]: [],
+  [KeybindAction.VOICE_PUSH_TO_MUTE]: [],
 };
 
 /**
@@ -39,7 +44,6 @@ export const DEFAULT_MAC_SEQUENCES: Record<KeybindAction, (string | RegExp)[]> =
       "Alt" /* Command */,
       "ArrowDown",
     ],
-    [KeybindAction.NAVIGATION_QUICK_SWITCHER]: ["Meta", "k"],
     [KeybindAction.CHAT_SEARCH]: ["Meta", "f"],
     [KeybindAction.SHOW_SHORTCUTS]: ["Meta", "/"],
     [KeybindAction.CHAT_JUMP_END]: ["Escape"],
@@ -50,17 +54,10 @@ export const DEFAULT_MAC_SEQUENCES: Record<KeybindAction, (string | RegExp)[]> =
     [KeybindAction.CLOSE_MODAL]: ["Escape"],
     [KeybindAction.CLOSE_FLOATING]: ["Escape"],
     [KeybindAction.CLOSE_SIDEBAR]: ["Escape"],
+    [KeybindAction.QUICK_SWITCH]: ["Meta" /* Command */, "k"],
+    // Option changes event.key on mac so stick to Control here
+    [KeybindAction.VOICE_TOGGLE_MUTE]: ["Control", "Shift", "m"],
+    [KeybindAction.VOICE_TOGGLE_DEAFEN]: ["Control", "Shift", "d"],
+    [KeybindAction.VOICE_PUSH_TO_TALK]: [],
+    [KeybindAction.VOICE_PUSH_TO_MUTE]: [],
   };
-
-/**
- * Sequences that apply on this device
- *
- * macOS puts the same shortcuts on Command, so the two tables differ by more
- * than presentation and the choice has to be made before anything is matched
- * or displayed.
- */
-export function platformSequences() {
-  return navigator.platform.startsWith("Mac")
-    ? DEFAULT_MAC_SEQUENCES
-    : DEFAULT_SEQUENCES;
-}

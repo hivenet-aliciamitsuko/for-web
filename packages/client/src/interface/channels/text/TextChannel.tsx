@@ -8,7 +8,8 @@ import {
   onCleanup,
 } from "solid-js";
 
-import { cva } from "styled-system/css";
+import { Trans } from "@lingui/solid/macro";
+import { css, cva } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 import { decodeTime, ulid } from "ulid";
 
@@ -21,6 +22,7 @@ import { LAYOUT_SECTIONS } from "@revolt/state/stores/Layout";
 import {
   BelowFloatingHeader,
   Header,
+  HookScope,
   NewMessages,
   Text,
   main,
@@ -30,7 +32,7 @@ import { VoiceChannelCallCardMount } from "@revolt/ui/components/features/voice/
 import { ChannelHeader } from "../ChannelHeader";
 import { ChannelPageProps } from "../ChannelPage";
 
-import { Channel } from "stoat.js";
+import { Channel } from "@stoat/lib";
 import { MessageComposition } from "./Composition";
 import { isLargeServer } from "./largeServer";
 import { MemberSidebar } from "./MemberSidebar";
@@ -81,45 +83,48 @@ export function TextChannel(props: ChannelPageProps) {
   // Get a reference to the message box's load latest function
   let jumpToBottomRef: ((nearby?: string) => void) | undefined;
 
-  const [atEnd, setEnd] = createSignal(true);
+  const [atEndFor, setAtEndFor] = createSignal("");
 
-  // Remember this channel for the quick switcher
+  const isAtEnd = () => atEndFor() === props.channel.id;
+
+  // Remember this channel for the quick switcher. Interface only records
+  // navigations, which misses the channel the app was opened on.
   createEffect(
     on(
       () => props.channel.id,
-      (id) => state.layout.recordChannelVisit(id),
+      (id) => state.layout.pushRecentChannel(id),
     ),
   );
 
-  // Store last unread message id
+  // Store last unread message ID on change and mark the channel as read.
   createEffect(
     on(
-      () => props.channel.id,
-      (id) =>
-        setLastId(
-          props.channel.unread
-            ? (client().channelUnreads.get(id)?.lastMessageId as string)
-            : undefined,
-        ),
-    ),
-  );
+      () => ({
+        id: props.channel.id,
+        unread: props.channel.unread,
+        atEnd: isAtEnd(),
+      }),
+      ({ id, unread, atEnd }, prev) => {
+        const entered = !prev || prev.id !== id;
 
-  // Mark channel as read whenever it is marked as unread
-  createEffect(
-    on(
-      // must be at the end of the conversation
-      () => props.channel.unread && atEnd(),
-      (unread) => {
-        if (unread) {
+        if (entered) {
+          // Anchor the new channel's first unread position (or clear the
+          // previous channel's anchor when there is none).
+          setLastId(
+            unread
+              ? (client().channelUnreads.get(id)?.lastMessageId as string)
+              : undefined,
+          );
+        }
+
+        if (unread && atEnd) {
           if (document.hasFocus()) {
             // acknowledge the message
             props.channel.ack();
-          } else {
-            // otherwise mark this location as the last read location
-            if (!lastId()) {
-              // (taking away one second from the seed)
-              setLastId(ulid(decodeTime(props.channel.lastMessageId!) - 1));
-            }
+          } else if (!lastId()) {
+            // otherwise mark just below the latest message as the last
+            // read location (taking away one second from the seed)
+            setLastId(ulid(decodeTime(props.channel.lastMessageId!) - 1));
           }
         }
       },
@@ -128,7 +133,7 @@ export function TextChannel(props: ChannelPageProps) {
 
   // Mark as read on re-focus
   function onFocus() {
-    if (props.channel.unread && atEnd()) {
+    if (props.channel.unread && isAtEnd()) {
       props.channel.ack();
     }
   }
@@ -171,6 +176,19 @@ export function TextChannel(props: ChannelPageProps) {
   // Sidebar scroll target
   let sidebarScrollTargetElement!: HTMLDivElement;
 
+  // A role preview without ReadMessageHistory can't see messages, search or pins
+  const canReadHistory = () =>
+    !props.channel.server?.previewRoles ||
+    props.channel.havePermission("ReadMessageHistory");
+
+  const historyHidden = () => (
+    <HistoryHidden>
+      <Text class="body" size="large">
+        <Trans>This role can't read the message history in this channel.</Trans>
+      </Text>
+    </HistoryHidden>
+  );
+
   // Sidebar state
   const [sidebarState, setSidebarState] = createSignal<SidebarState>({
     state: "default",
@@ -200,15 +218,17 @@ export function TextChannel(props: ChannelPageProps) {
 
   return (
     <>
-      <Header placement="primary">
-        <ChannelHeader
-          channel={props.channel}
-          sidebarState={sidebarState}
-          setSidebarState={setSidebarState}
-        />
-      </Header>
+      <HookScope value="channel-header">
+        <Header placement="primary">
+          <ChannelHeader
+            channel={props.channel}
+            sidebarState={sidebarState}
+            setSidebarState={setSidebarState}
+          />
+        </Header>
+      </HookScope>
       <Content>
-        <main class={main()}>
+        <main class={main()} data-component="channel" data-part="main">
           <Show
             when={canConnect()}
             fallback={
@@ -226,21 +246,23 @@ export function TextChannel(props: ChannelPageProps) {
             <VoiceChannelCallCardMount channel={props.channel} />
           </Show>
 
-          <Messages
-            channel={props.channel}
-            lastReadId={lastId}
-            pendingMessages={(pendingProps) => (
-              <DraftMessages
-                channel={props.channel}
-                tail={pendingProps.tail}
-                sentIds={pendingProps.ids}
-              />
-            )}
-            highlightedMessageId={highlightMessageId}
-            clearHighlightedMessage={() => navigate(".")}
-            jumpToBottomRef={(ref) => (jumpToBottomRef = ref)}
-            atEnd={[atEnd, setEnd]}
-          />
+          <Show when={canReadHistory()} fallback={historyHidden()}>
+            <Messages
+              channel={props.channel}
+              lastReadId={lastId}
+              pendingMessages={(pendingProps) => (
+                <DraftMessages
+                  channel={props.channel}
+                  tail={pendingProps.tail}
+                  sentIds={pendingProps.ids}
+                />
+              )}
+              highlightedMessageId={highlightMessageId}
+              clearHighlightedMessage={() => navigate(".")}
+              jumpToBottomRef={(ref) => (jumpToBottomRef = ref)}
+              atEndFor={[atEndFor, setAtEndFor]}
+            />
+          </Show>
 
           <MessageComposition
             channel={props.channel}
@@ -259,13 +281,21 @@ export function TextChannel(props: ChannelPageProps) {
         >
           <div
             ref={sidebarScrollTargetElement}
+            data-component="channel"
+            data-part="sidebar"
+            data-variant={
+              sidebarState().state === "default"
+                ? "members"
+                : sidebarState().state
+            }
             use:scrollable={{
               direction: "y",
               showOnHover: true,
               class: sidebar(),
             }}
-            style={{
-              width: sidebarState().state !== "default" ? "360px" : "",
+            classList={{
+              [membersSidebar]: sidebarState().state === "default",
+              [wideSidebar]: sidebarState().state !== "default",
             }}
           >
             <Switch
@@ -284,12 +314,14 @@ export function TextChannel(props: ChannelPageProps) {
                       Search Results
                     </Text>
                   </SidebarTitle>
-                  <TextSearchSidebar
-                    channel={props.channel}
-                    query={{
-                      query: (sidebarState() as { query: string }).query,
-                    }}
-                  />
+                  <Show when={canReadHistory()} fallback={historyHidden()}>
+                    <TextSearchSidebar
+                      channel={props.channel}
+                      query={{
+                        query: (sidebarState() as { query: string }).query,
+                      }}
+                    />
+                  </Show>
                 </WideSidebarContainer>
               </Match>
               <Match when={sidebarState().state === "pins"}>
@@ -299,10 +331,12 @@ export function TextChannel(props: ChannelPageProps) {
                       Pinned Messages
                     </Text>
                   </SidebarTitle>
-                  <TextSearchSidebar
-                    channel={props.channel}
-                    query={{ pinned: true, sort: "Latest" }}
-                  />
+                  <Show when={canReadHistory()} fallback={historyHidden()}>
+                    <TextSearchSidebar
+                      channel={props.channel}
+                      query={{ pinned: true, sort: "Latest" }}
+                    />
+                  </Show>
                 </WideSidebarContainer>
               </Match>
             </Switch>
@@ -320,18 +354,33 @@ export function TextChannel(props: ChannelPageProps) {
   );
 }
 
+const HistoryHidden = styled("div", {
+  base: {
+    flexGrow: 1,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: "var(--gap-lg)",
+    textAlign: "center",
+  },
+});
+
 /**
  * Main content row layout
  */
-const Content = styled("div", {
-  base: {
-    display: "flex",
-    flexDirection: "row",
-    flexGrow: 1,
-    minWidth: 0,
-    minHeight: 0,
+const Content = styled(
+  "div",
+  {
+    base: {
+      display: "flex",
+      flexDirection: "row",
+      flexGrow: 1,
+      minWidth: 0,
+      minHeight: 0,
+    },
   },
-});
+  { defaultProps: { "data-component": "channel", "data-part": "body" } },
+);
 
 /**
  * Base styles
@@ -339,7 +388,6 @@ const Content = styled("div", {
 const sidebar = cva({
   base: {
     flexShrink: 0,
-    width: "var(--layout-width-channel-sidebar)",
     // margin: "var(--gap-md)",
     borderRadius: "var(--borderRadius-lg)",
     // color: "var(--colours-sidebar-channels-foreground)",
@@ -348,12 +396,26 @@ const sidebar = cva({
 });
 
 /**
+ * Width of the sidebar when showing the member list, which fills it
+ */
+const membersSidebar = css({
+  width: "var(--member-list-width, var(--layout-width-channel-sidebar))",
+});
+
+/**
+ * Width of the sidebar when showing search results or pins
+ */
+const wideSidebar = css({
+  width: "var(--layout-width-wide-sidebar, 360px)",
+});
+
+/**
  * Container styles
  */
 const WideSidebarContainer = styled("div", {
   base: {
     paddingRight: "var(--gap-md)",
-    width: "360px",
+    width: "var(--layout-width-wide-sidebar, 360px)",
   },
 });
 

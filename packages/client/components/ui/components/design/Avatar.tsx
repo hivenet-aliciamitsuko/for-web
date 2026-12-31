@@ -4,6 +4,7 @@ import { css } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 
 import { Initials } from "../utils";
+import { usePart } from "../utils/selectorHooks";
 
 import { Ripple } from "./Ripple";
 
@@ -14,7 +15,7 @@ export type Props = {
   size?: number;
 
   /**
-   * Avatar shape
+   * Avatar shape override
    */
   shape?: "circle" | "square" | "rounded-square";
 
@@ -69,6 +70,12 @@ export type Props = {
    * HTML Web Component slot
    */
   slot?: string;
+
+  /**
+   * Selector hook part name, for avatars that aren't the main avatar of the
+   * enclosing scope (e.g. a role icon next to a message author)
+   */
+  hookPart?: string;
 };
 
 /**
@@ -125,12 +132,15 @@ const FallbackBase = styled("div", {
  * Partially inspired by Adw.Avatar API, we allow users to specify a fallback component (usually just text) to display in case the URL is invalid.
  */
 export function Avatar(props: Props) {
+  const part = usePart();
+
   return (
     <ParentBase
+      {...part(props.hookPart ?? "avatar")}
       slot={props.slot}
       style={{
-        width: props.size + "px",
-        height: props.size + "px",
+        "--avatar-size":
+          props.size === undefined ? undefined : `${props.size}px`,
       }}
       viewBox="0 0 32 32"
       interactive={props.interactive}
@@ -150,7 +160,7 @@ export function Avatar(props: Props) {
           height="32"
           class={css({ transition: "var(--transitions-fast) filter" })}
         >
-          <Shape shape={props.shape}>
+          <Shape shape={props.shape ?? "user"}>
             <Show when={props.interactive}>
               <Ripple />
             </Show>
@@ -188,6 +198,8 @@ export function Avatar(props: Props) {
  */
 const ParentBase = styled("svg", {
   base: {
+    width: "var(--avatar-size)",
+    height: "var(--avatar-size)",
     flexShrink: 0,
     userSelect: "none",
     cursor: "inherit",
@@ -213,15 +225,19 @@ const Shape = styled("div", {
     overflow: "hidden",
     width: "100%",
     height: "100%",
+    transition: "border-radius var(--transitions-fast)",
   },
   variants: {
     shape: {
+      user: {
+        borderRadius: "var(--avatar-radius, 50%)",
+      },
       circle: {
         borderRadius: "var(--borderRadius-circle)",
       },
       square: {},
       "rounded-square": {
-        borderRadius: "var(--borderRadius-md)",
+        borderRadius: "var(--borderRadius-sm)",
       },
     },
   },

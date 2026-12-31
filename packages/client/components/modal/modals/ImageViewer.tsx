@@ -18,7 +18,6 @@ import { Column, Dialog, DialogProps, IconButton, Text } from "@revolt/ui";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
 import { MessageContextMenu } from "@revolt/app";
-import { isGifBox } from "@revolt/common/lib/gifs";
 import { Modals } from "../types";
 
 export function ImageViewerModal(
@@ -139,7 +138,11 @@ export function ImageViewerModal(
                       <a
                         target="_blank"
                         rel="noreferrer"
-                        href={props.embed?.url || props.gif?.url}
+                        href={
+                          props.originalUrl ||
+                          props.embed?.url ||
+                          props.gif?.url
+                        }
                       >
                         <IconButton>
                           <Symbol>open_in_new</Symbol>
@@ -156,6 +159,9 @@ export function ImageViewerModal(
                 <Match when={props.file}>
                   <img
                     class={Image()}
+                    data-component="dialog"
+                    data-part="media"
+                    data-kind="image"
                     use:floating={{
                       contextMenu: () => (
                         <MessageContextMenu file={props.file} />
@@ -174,6 +180,9 @@ export function ImageViewerModal(
                 <Match when={props.embed}>
                   <img
                     class={Image()}
+                    data-component="dialog"
+                    data-part="media"
+                    data-kind="image"
                     ref={setRef}
                     use:floating={{
                       contextMenu: () => (
@@ -188,28 +197,62 @@ export function ImageViewerModal(
                   />
                 </Match>
                 <Match when={props.gif}>
-                  <video
-                    class={Video()}
-                    ref={setRef}
-                    use:floating={{
-                      contextMenu: () => (
-                        <MessageContextMenu file={props.gif} />
-                      ),
-                    }}
-                    playsinline
-                    loop
-                    muted
-                    autoplay
-                    style={{
-                      "aspect-ratio": `${props.gif!.width}/${props.gif!.height}`,
-                    }}
-                    src={
-                      isGifBox(props.gif!)
-                        ? props.gif!.proxiedURL
-                        : props.gif!.url
-                    }
-                    onClick={(e) => e.stopPropagation()}
-                  />
+                  {(gif) => (
+                    <Switch>
+                      <Match when={gif().video}>
+                        {(video) => (
+                          <video
+                            class={Video()}
+                            data-component="dialog"
+                            data-part="media"
+                            data-kind="video"
+                            ref={setRef}
+                            use:floating={{
+                              contextMenu: () => (
+                                <MessageContextMenu
+                                  file={video()}
+                                  gif={gif()}
+                                />
+                              ),
+                            }}
+                            playsinline
+                            loop
+                            muted
+                            autoplay
+                            style={{
+                              "aspect-ratio": `${video().width}/${video().height}`,
+                            }}
+                            src={video().url}
+                            onClick={(e) => e.stopPropagation()}
+                          />
+                        )}
+                      </Match>
+                      <Match when={gif().image}>
+                        {(image) => (
+                          <img
+                            class={Image()}
+                            data-component="dialog"
+                            data-part="media"
+                            data-kind="image"
+                            ref={setRef}
+                            use:floating={{
+                              contextMenu: () => (
+                                <MessageContextMenu
+                                  file={image()}
+                                  gif={gif()}
+                                />
+                              ),
+                            }}
+                            style={{
+                              "aspect-ratio": `${image().width}/${image().height}`,
+                            }}
+                            src={image().url}
+                            onClick={(e) => e.stopPropagation()}
+                          />
+                        )}
+                      </Match>
+                    </Switch>
+                  )}
                 </Match>
               </Switch>
               <div />
@@ -227,7 +270,7 @@ const Image = cva({
     alignSelf: "center",
     objectFit: "contain",
 
-    background: "rgba(0, 0, 0, 0.6)",
+    background: "var(--image-viewer-media-background, rgba(0, 0, 0, 0.6))",
   },
 });
 
@@ -237,7 +280,7 @@ const Video = cva({
     alignSelf: "center",
     objectFit: "contain",
 
-    background: "rgba(0, 0, 0, 0.6)",
+    background: "var(--image-viewer-media-background, rgba(0, 0, 0, 0.6))",
   },
 });
 

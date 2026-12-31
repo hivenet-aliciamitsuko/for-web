@@ -1,7 +1,7 @@
 import { For, Show, createMemo } from "solid-js";
 
 import { useLingui } from "@lingui/solid/macro";
-import { API } from "stoat.js";
+import { API } from "@stoat/lib";
 import { styled } from "styled-system/jsx";
 
 import { useMessage } from "@revolt/app";
@@ -11,7 +11,7 @@ import { Ripple, Text } from "@revolt/ui/components/design";
 import { Tooltip } from "@revolt/ui/components/floating";
 import { Row } from "@revolt/ui/components/layout";
 
-import MdAdd from "@material-design-icons/svg/outlined/add.svg?component-solid";
+import { Symbol } from "@revolt/ui/components";
 
 interface Props {
   /**
@@ -91,7 +91,7 @@ export function Reactions(props: Props) {
 
   return (
     <Show when={hasReactions()}>
-      <List>
+      <List data-component="message" data-part="reactions">
         <For each={lists().required}>
           {(entry) => (
             <Reaction
@@ -119,11 +119,13 @@ export function Reactions(props: Props) {
         </For>
         <div
           ref={reactRef}
+          data-component="message"
+          data-part="add-reaction"
           onClick={(e) => reactPicker!()?.onClickEmoji(e, reactRef)}
         >
           <AddReaction class="add">
             <Ripple />
-            <MdAdd />
+            <Symbol>add</Symbol>
           </AddReaction>
         </div>
       </List>
@@ -185,6 +187,7 @@ function Reaction(props: {
   return (
     <Tooltip
       placement="top"
+      longPress
       content={() => (
         <Row align gap="lg">
           <span style={{ "--emoji-size": "3em" }}>
@@ -197,7 +200,13 @@ function Reaction(props: {
       )}
       aria={peopleList()}
     >
-      <ReactionBase active={props.active} onClick={onClick}>
+      <ReactionBase
+        data-component="message"
+        data-part="reaction"
+        data-selected={props.active || undefined}
+        active={props.active}
+        onClick={onClick}
+      >
         <Ripple />
         <Emoji emoji={props.reaction} /> {props.users?.size || 0}
       </ReactionBase>
@@ -236,12 +245,15 @@ const ReactionBase = styled("div", {
   variants: {
     active: {
       true: {
-        color: "var(--md-sys-color-on-secondary-container)",
-        background: "var(--md-sys-color-secondary-container)",
+        color:
+          "var(--reaction-active-foreground, var(--md-sys-color-on-secondary-container))",
+        background:
+          "var(--reaction-active-background, var(--md-sys-color-secondary-container))",
       },
       false: {
-        color: "var(--md-sys-color-on-surface)",
-        background: "var(--md-sys-color-surface-container-low)",
+        color: "var(--reaction-foreground, var(--md-sys-color-on-surface))",
+        background:
+          "var(--reaction-background, var(--md-sys-color-surface-container-low))",
       },
     },
   },
@@ -261,7 +273,8 @@ const AddReaction = styled(ReactionBase, {
     opacity: 0,
     justifyContent: "center",
     fontSize: "var(--emoji-size)",
-    background: "var(--md-sys-color-surface-bright)",
+    background:
+      "var(--reaction-add-background, var(--md-sys-color-surface-bright))",
     height: "33px",
     aspectRatio: "1/1",
     padding: "var(--gap-sm)",

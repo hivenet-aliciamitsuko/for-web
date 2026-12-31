@@ -2,10 +2,8 @@ import { useFloating } from "solid-floating-ui";
 import {
   Accessor,
   JSX,
-  Match,
   Setter,
   Show,
-  Switch,
   createContext,
   createSignal,
   onCleanup,
@@ -15,13 +13,13 @@ import { Portal } from "solid-js/web";
 import { Motion, Presence } from "solid-motionone";
 
 import { flip, offset, shift } from "@floating-ui/dom";
-import type { Channel } from "stoat.js";
+import type { Channel } from "@stoat/lib";
 import { cva } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 
 import { useDevice } from "@revolt/common";
-import { Button } from "@revolt/ui/components/design";
-import { Row } from "@revolt/ui/components/layout";
+import { TabGroup } from "@revolt/ui/components/design";
+import { HookScope } from "@revolt/ui/components/utils/selectorHooks";
 
 import { EmojiPicker } from "./EmojiPicker";
 import { GifPicker } from "./GifPicker";
@@ -159,55 +157,42 @@ function Picker(
   });
 
   return (
-    <Base
-      ref={setFloating}
-      style={
-        fixed()
-          ? { position: "absolute", bottom: 0, right: 0 }
-          : {
-              position: position.strategy,
-              top: `${position.y ?? 0}px`,
-              left: `${position.x ?? 0}px`,
-            }
-      }
-    >
-      <Container>
-        <Row gap="xs" justify class="CompositionButton">
-          <Show
-            when={!props.channel || props.channel.havePermission("SendEmbeds")}
-          >
-            <Button
-              groupActive={props.show() === "gif"}
-              onPress={() => props.setShow("gif")}
-              group="connected-start"
-            >
-              GIFs
-            </Button>
-          </Show>
-
-          <Button
-            groupActive={props.show() === "emoji"}
-            onPress={() => props.setShow("emoji")}
-            group={
-              !props.channel || props.channel.havePermission("SendEmbeds")
-                ? "connected-end"
-                : undefined
-            }
-          >
-            Emoji
-          </Button>
-        </Row>
-
-        <Switch fallback={<span>Not available yet.</span>}>
-          <Match when={props.show() === "gif"}>
-            <GifPicker />
-          </Match>
-          <Match when={props.show() === "emoji"}>
-            <EmojiPicker channel={props.channel} />
-          </Match>
-        </Switch>
-      </Container>
-    </Base>
+    <HookScope value="media-picker">
+      <Base
+        ref={setFloating}
+        data-component="media-picker"
+        data-part="root"
+        data-tab={props.show}
+        style={
+          fixed()
+            ? { position: "absolute", bottom: 0, right: 0 }
+            : {
+                position: position.strategy,
+                top: `${position.y ?? 0}px`,
+                left: `${position.x ?? 0}px`,
+              }
+        }
+      >
+        <Container>
+          <TabGroup
+            currentPage={props.show}
+            onChange={(page) => props.setShow(page)}
+            pages={{
+              gif: {
+                title: "GIFs",
+                hidden:
+                  props.channel && !props.channel?.havePermission("SendEmbeds"),
+                children: () => <GifPicker />,
+              },
+              emoji: {
+                title: "Emoji",
+                children: () => <EmojiPicker channel={props.channel} />,
+              },
+            }}
+          />
+        </Container>
+      </Base>
+    </HookScope>
   );
 }
 
@@ -216,11 +201,17 @@ function Picker(
  */
 const Base = styled("div", {
   base: {
-    width: "400px",
-    height: "400px",
+    width: "var(--media-picker-width, 400px)",
+    height: "var(--media-picker-height, 400px)",
     maxWidth: "100%",
-    maxHeight: "calc(100% - max(env(keyboard-inset-height), 72px))",
-    marginBottom: "env(keyboard-inset-height)",
+    // Clear the home indicator, and Chrome's keyboard when it overlays content
+    maxHeight:
+      "calc(100% - max(var(--inset-bottom), env(keyboard-inset-height, 0px), 72px))",
+    marginBottom: "max(var(--inset-bottom), env(keyboard-inset-height, 0px))",
+
+    _phone: {
+      width: "100%",
+    },
   },
 });
 
@@ -241,13 +232,13 @@ const Container = styled("div", {
     alignItems: "stretch",
 
     overflow: "hidden",
-    padding: "var(--gap-md) 0",
 
     borderRadius: "var(--borderRadius-lg)",
-    color: "var(--md-sys-color-on-surface)",
-    fill: "var(--md-sys-color-on-surface)",
+    color: "var(--media-picker-foreground, var(--md-sys-color-on-surface))",
+    fill: "var(--media-picker-foreground, var(--md-sys-color-on-surface))",
     boxShadow: "0 0 3px var(--md-sys-color-shadow)",
-    background: "var(--md-sys-color-surface-container)",
+    background:
+      "var(--media-picker-background, var(--md-sys-color-surface-container))",
   },
 });
 

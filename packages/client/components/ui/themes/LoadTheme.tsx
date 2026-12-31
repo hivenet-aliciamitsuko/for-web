@@ -1,4 +1,4 @@
-import { createEffect, createMemo } from "solid-js";
+import { createEffect, createMemo, createSignal, onCleanup } from "solid-js";
 
 import { useClientLifecycle } from "@revolt/client";
 import { State } from "@revolt/client/Controller";
@@ -10,16 +10,37 @@ import {
   createStoatWebVariables,
 } from ".";
 import { SlideState } from "../components/navigation/SlideDrawer";
+import { CustomCss } from "./CustomCss";
 import { Masks } from "./Masks";
 import { FONTS, MONOSPACE_FONTS } from "./fonts";
 import { legacyThemeUnsetShim } from "./legacyThemeGeneratorCode";
 
 /**
+ * App shell surface colours, matching those in Interface.tsx
+ */
+const APP_BACKGROUND =
+  "var(--app-background, var(--md-sys-color-surface-container-high))";
+const APP_CONTENT_BACKGROUND =
+  "var(--app-content-background, var(--md-sys-color-surface-container-low))";
+const APP_CONTENT_INSET_BACKGROUND =
+  "var(--app-content-inset-background, var(--md-sys-color-surface-container-lowest))";
+
+/**
  * Component for loading theme variables into root
+ *
+ * Variables are written to an unlayered `:root` rule in a style element rather
+ * than as inline styles, so that custom CSS placed after it can override them.
  */
 export function LoadTheme() {
   const state = useState();
   const { lifecycle } = useClientLifecycle();
+
+  const themeStyle = document.createElement("style");
+  themeStyle.id = "stoat-theme";
+  document.head.appendChild(themeStyle);
+  onCleanup(() => themeStyle.remove());
+
+  const [background, setBackground] = createSignal<string>();
 
   const bannerShown = createMemo(() =>
     [
@@ -53,30 +74,46 @@ export function LoadTheme() {
     };
   });
 
-  //Load fonts & update CSS props on body
+  //Load fonts
   createEffect(() => {
     FONTS[state.theme.interfaceFont].load();
     MONOSPACE_FONTS[state.theme.monospaceFont].load();
+  });
 
-    const cssProps = getCssProps();
-    for (const [key, value] of Object.entries(cssProps))
-      document.body.style.setProperty(key, value);
+  createEffect(() => {
+    const declarations = Object.entries(getCssProps())
+      .map(([key, value]) => `${key}:${value};`)
+      .join("");
 
-    // Tell the browser which way round to draw the controls it owns itself:
-    // date pickers, native scrollbars, form widgets, autofill. Without it it
-    // assumes light whatever our variables say, so a date field's calendar
-    // glyph comes out dark on a dark panel and the picker it opens is white.
-    document.documentElement.style.colorScheme = state.theme.activeTheme
+    const colorScheme = state.theme.activeTheme.darkMode ? "dark" : "light";
+    const bg = background();
+
+    themeStyle.textContent =
+      `:root{${declarations}color-scheme:${colorScheme};` +
+      (bg ? `background:${bg};}body{background:${bg};}` : "}");
+  });
+
+  //Expose light/dark to custom CSS as :root[data-theme-mode="light|dark"]
+  createEffect(() => {
+    document.documentElement.dataset.themeMode = state.theme.activeTheme
       .darkMode
       ? "dark"
       : "light";
   });
+  onCleanup(() => delete document.documentElement.dataset.themeMode);
 
   //Set PWA theme color
+  let settledShown = false;
   createEffect(() => {
-    const drawerShown =
-      state.appDrawer()?.state === SlideState.SHOWN ||
-      state.diagDrawer()?.state === SlideState.SHOWN;
+    const states = [state.appDrawer()?.state, state.diagDrawer()?.state];
+    const moving = states.includes(SlideState.MOVING);
+    const shown = states.some(
+      (s) => s === SlideState.SHOWN || s === SlideState.SHOWING,
+    );
+
+    // Switch as soon as a drawer starts moving, a swipe heads to the other side
+    const drawerShown = moving ? !settledShown : shown;
+    if (!moving) settledShown = shown;
 
     const color =
       getCssProps()[
@@ -89,7 +126,20 @@ export function LoadTheme() {
 
     for (const meta of document.head.querySelectorAll("meta[name=theme-color]"))
       (meta as HTMLMetaElement).content = color;
+
+    // Shows behind the status bar and home indicator, so match the app's top
+    // and bottom edges (the chat when open, otherwise the sidebar), using the
+    // same variables as those surfaces so custom CSS overrides carry through
+    const top = drawerShown ? APP_CONTENT_BACKGROUND : APP_BACKGROUND;
+    const bottom = drawerShown ? APP_CONTENT_INSET_BACKGROUND : APP_BACKGROUND;
+    // iOS takes the status bar from the background colour, gradients don't count
+    setBackground(`linear-gradient(${top} 50%, ${bottom} 50%) ${top}`);
   });
 
-  return <Masks />;
+  return (
+    <>
+      <Masks />
+      <CustomCss />
+    </>
+  );
 }

@@ -4,7 +4,7 @@ import { Trans } from "@lingui/solid/macro";
 import { cva } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 
-import { KeybindAction, platformSequences } from "@revolt/keybinds";
+import { KeybindAction, useKeybindSequences } from "@revolt/keybinds";
 import { Dialog, DialogProps, Text } from "@revolt/ui";
 
 import { Modals } from "../types";
@@ -19,7 +19,7 @@ import { SHORTCUT_SECTIONS, displaySequence } from "./keybindDisplay";
  */
 function actionLabel(action: KeybindAction) {
   switch (action) {
-    case KeybindAction.NAVIGATION_QUICK_SWITCHER:
+    case KeybindAction.QUICK_SWITCH:
       return <Trans>Jump to a conversation, channel or server</Trans>;
     case KeybindAction.NAVIGATION_CHANNEL_UP:
       return <Trans>Previous channel</Trans>;
@@ -66,7 +66,7 @@ function sectionLabel(id: string) {
 export function ShortcutsModal(
   props: DialogProps & Modals & { type: "shortcuts" },
 ) {
-  const sequences = platformSequences();
+  const { sequence } = useKeybindSequences();
 
   return (
     <Dialog
@@ -86,7 +86,7 @@ export function ShortcutsModal(
 
               <For each={section.actions}>
                 {(action) => (
-                  <Show when={displaySequence(sequences[action])}>
+                  <Show when={displaySequence(sequence(action))}>
                     {(keys) => (
                       <Shortcut>
                         <span>{actionLabel(action)}</span>

@@ -1,7 +1,7 @@
 import { For, Show } from "solid-js";
 
+import { ServerMember, User } from "@stoat/lib";
 import { useQuery } from "@tanstack/solid-query";
-import { ServerMember, User } from "stoat.js";
 import { styled } from "styled-system/jsx";
 
 import { useClient } from "@revolt/client";
@@ -70,7 +70,12 @@ export function ProfileMutuals(props: { user: User; member?: ServerMember }) {
   return (
     <>
       <Show when={query.data?.users.length}>
-        <ProfileCard isLink onClick={openFriends}>
+        <ProfileCard
+          data-component="profile"
+          data-part="mutuals"
+          isLink
+          onClick={openFriends}
+        >
           <Ripple />
 
           <Text class="title" size="large">

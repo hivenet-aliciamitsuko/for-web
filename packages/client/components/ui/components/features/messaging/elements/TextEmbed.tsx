@@ -1,6 +1,6 @@
 import { Match, Show, Switch } from "solid-js";
 
-import { TextEmbed as TextEmbedClass, WebsiteEmbed } from "stoat.js";
+import { TextEmbed as TextEmbedClass, WebsiteEmbed } from "@stoat/lib";
 import { css } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 
@@ -25,9 +25,12 @@ const Base = styled("div", {
     gap: "var(--gap-md)",
     padding: "var(--gap-md)",
     borderRadius: "var(--borderRadius-md)",
-    color: "var(--md-sys-color-on-primary-container)",
-    background: "var(--md-sys-color-primary-container)",
-    borderInlineStart: "var(--gap-sm) solid var(--md-sys-color-primary)",
+    color: "var(--embed-foreground, var(--md-sys-color-on-primary-container))",
+    background:
+      "var(--embed-background, var(--md-sys-color-primary-container))",
+    // the embed's own colour is passed in as --embed-color
+    borderInlineStart:
+      "var(--gap-sm) solid var(--embed-color, var(--embed-accent, var(--md-sys-color-primary)))",
   },
 });
 
@@ -63,7 +66,13 @@ const Title = styled("span", {
     flexShrink: 1,
 
     fontSize: "16px",
-    color: "var(--md-sys-color-primary) !important",
+    color: "var(--embed-foreground, var(--md-sys-color-on-primary-container))",
+
+    // more specific than the link's own colour, so no !important is needed
+    "& a": {
+      color:
+        "var(--embed-foreground, var(--md-sys-color-on-primary-container))",
+    },
   },
 });
 
@@ -88,7 +97,12 @@ export function TextEmbed(props: { embed: TextEmbedClass | WebsiteEmbed }) {
   const { openModal } = useModals();
 
   return (
-    <Base style={{ "border-color": props.embed.colour }}>
+    <Base
+      data-component="message"
+      data-part="embed"
+      data-kind={props.embed.type === "Website" ? "website" : "text"}
+      style={{ "--embed-color": props.embed.colour }}
+    >
       <Content gap="md" grow>
         <Show
           when={
@@ -133,9 +147,24 @@ export function TextEmbed(props: { embed: TextEmbedClass | WebsiteEmbed }) {
 
         <Show when={props.embed.description}>
           <Description>
-            <Switch fallback={props.embed.description}>
+            <Switch
+              fallback={
+                <span class={css({ whiteSpace: "pre-line" })}>
+                  {props.embed.description}
+                </span>
+              }
+            >
               <Match when={props.embed.type === "Text"}>
-                <Markdown content={props.embed.description!} />
+                <div
+                  class={css({
+                    "& a": {
+                      color:
+                        "var(--embed-foreground, var(--md-sys-color-on-primary-container))",
+                    },
+                  })}
+                >
+                  <Markdown content={props.embed.description!} />
+                </div>{" "}
               </Match>
             </Switch>
           </Description>
@@ -154,7 +183,8 @@ export function TextEmbed(props: { embed: TextEmbedClass | WebsiteEmbed }) {
             <Match
               when={
                 (props.embed as WebsiteEmbed).specialContent?.type &&
-                (props.embed as WebsiteEmbed).specialContent?.type !== "None"
+                (props.embed as WebsiteEmbed).specialContent?.type !== "None" &&
+                (props.embed as WebsiteEmbed).embedURL
               }
             >
               <SpecialEmbed embed={props.embed as WebsiteEmbed} />

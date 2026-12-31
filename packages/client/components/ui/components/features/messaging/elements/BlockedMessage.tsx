@@ -1,9 +1,7 @@
 import { Plural } from "@lingui/solid/macro";
 import { styled } from "styled-system/jsx";
 
-import { iconSize } from "@revolt/ui/components/utils";
-
-import MdClose from "@material-design-icons/svg/filled/close.svg?component-solid";
+import { Symbol } from "@revolt/ui/components/utils";
 
 import { Ripple } from "../../../design";
 
@@ -23,8 +21,8 @@ const Base = styled("div", {
     padding: "var(--gap-sm) var(--gap-xxl)",
 
     fontSize: "0.8em" /* TODO should be in typography */,
-    color: "var(--md-sys-color-outline)",
-    fill: "var(--md-sys-color-outline)",
+    color: "var(--message-blocked-foreground, var(--md-sys-color-outline))",
+    fill: "var(--message-blocked-foreground, var(--md-sys-color-outline))",
   },
 });
 
@@ -40,9 +38,9 @@ interface Props {
  */
 export function BlockedMessage(props: Props) {
   return (
-    <Base>
+    <Base data-component="blocked-messages" data-part="root">
       <Ripple />
-      <MdClose {...iconSize(16)} />{" "}
+      <Symbol size={16}>close</Symbol>{" "}
       <Plural
         value={props.count}
         one="# blocked message"

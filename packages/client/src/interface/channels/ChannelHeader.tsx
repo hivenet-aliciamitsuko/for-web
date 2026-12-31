@@ -1,7 +1,7 @@
 import { Accessor, Match, onCleanup, Setter, Show, Switch } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
-import { Channel } from "stoat.js";
+import { Channel } from "@stoat/lib";
 import { css } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 
@@ -19,16 +19,11 @@ import {
   NonBreakingText,
   OverflowingText,
   Spacer,
+  Symbol,
   typography,
   UserStatus,
 } from "@revolt/ui";
-import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
-import MdGroup from "@material-design-icons/svg/outlined/group.svg?component-solid";
-import MdPersonAdd from "@material-design-icons/svg/outlined/person_add.svg?component-solid";
-import MdSettings from "@material-design-icons/svg/outlined/settings.svg?component-solid";
-
-import MdKeep from "../../svg/keep.svg?component-solid";
 import { HeaderIcon } from "../common/CommonHeader";
 
 import { canIHasSidebar, SidebarState } from "./text/TextChannel";
@@ -108,9 +103,13 @@ export function ChannelHeader(props: Props) {
           }
         >
           <HeaderIcon>
-            <Symbol>{getChannelIcon(props.channel)}</Symbol>
+            <Symbol data-component="channel-header" data-part="icon">
+              {getChannelIcon(props.channel)}
+            </Symbol>
           </HeaderIcon>
           <NonBreakingText
+            data-component="channel-header"
+            data-part="title"
             class={
               typography({ class: "title", size: "medium" }) +
               " " +
@@ -126,9 +125,11 @@ export function ChannelHeader(props: Props) {
             <TextWithEmoji content={props.channel.name!} />
           </NonBreakingText>
           <Show when={layout() !== "phone" && props.channel.description}>
-            <Divider />
+            <Divider data-component="channel-header" data-part="divider" />
             <a
               class={descriptionLink}
+              data-component="channel-header"
+              data-part="topic"
               onClick={() =>
                 openModal({
                   type: "channel_info",
@@ -154,18 +155,24 @@ export function ChannelHeader(props: Props) {
         </Match>
         <Match when={props.channel.type === "DirectMessage"}>
           <HeaderIcon>
-            <Symbol>alternate_email</Symbol>
+            <Symbol data-component="channel-header" data-part="icon">
+              alternate_email
+            </Symbol>
           </HeaderIcon>
-          <OverflowingText>
+          <OverflowingText data-component="channel-header" data-part="title">
             <TextWithEmoji content={props.channel.recipient?.username} />
           </OverflowingText>
           <UserStatus status={props.channel.recipient?.presence} size="8px" />
         </Match>
         <Match when={props.channel.type === "SavedMessages"}>
           <HeaderIcon>
-            <Symbol>note_stack</Symbol>
+            <Symbol data-component="channel-header" data-part="icon">
+              note_stack
+            </Symbol>
           </HeaderIcon>
-          <Trans>Saved Notes</Trans>
+          <span data-component="channel-header" data-part="title">
+            <Trans>Saved Notes</Trans>
+          </span>
         </Match>
       </Switch>
 
@@ -173,6 +180,9 @@ export function ChannelHeader(props: Props) {
 
       <Show when={props.channel.isVoice && !voice.showCard(props.channel)}>
         <IconButton
+          data-component="channel-header"
+          data-part="action"
+          data-action="join-voice"
           onPress={() => voice.connect(props.channel)}
           use:floating={{
             tooltip: {
@@ -192,6 +202,9 @@ export function ChannelHeader(props: Props) {
         }
       >
         <IconButton
+          data-component="channel-header"
+          data-part="action"
+          data-action="channel-settings"
           onPress={() =>
             openModal({
               type: "settings",
@@ -206,12 +219,15 @@ export function ChannelHeader(props: Props) {
             },
           }}
         >
-          <MdSettings />
+          <Symbol>settings</Symbol>
         </IconButton>
       </Show>
 
       <Show when={props.channel.type === "Group"}>
         <Button
+          data-component="channel-header"
+          data-part="action"
+          data-action="add-members"
           variant="text"
           size="icon"
           onPress={() =>
@@ -228,12 +244,15 @@ export function ChannelHeader(props: Props) {
             },
           }}
         >
-          <MdPersonAdd />
+          <Symbol>person_add</Symbol>
         </Button>
       </Show>
 
       <Show when={props.sidebarState}>
         <IconButton
+          data-component="channel-header"
+          data-part="action"
+          data-action="pins"
           use:floating={{
             tooltip: {
               placement: "bottom",
@@ -250,12 +269,15 @@ export function ChannelHeader(props: Props) {
                 })
           }
         >
-          <MdKeep />
+          <Symbol>keep</Symbol>
         </IconButton>
       </Show>
 
       <Show when={props.sidebarState && canIHasSidebar(props.channel)}>
         <IconButton
+          data-component="channel-header"
+          data-part="action"
+          data-action="members"
           onPress={() => {
             if (props.sidebarState!().state === "default") {
               state.layout.toggleSectionState(
@@ -281,7 +303,7 @@ export function ChannelHeader(props: Props) {
             },
           }}
         >
-          <MdGroup />
+          <Symbol>group</Symbol>
         </IconButton>
       </Show>
 
@@ -301,6 +323,9 @@ export function ChannelHeader(props: Props) {
                 }
               />
               <IconButton
+                data-component="channel-header"
+                data-part="action"
+                data-action="search"
                 onPress={() =>
                   props.setSidebarState!({ state: "search", query: "" })
                 }
@@ -327,6 +352,8 @@ export function ChannelHeader(props: Props) {
           />
           <SearchBox
             ref={searchBox}
+            data-component="channel-header"
+            data-part="search"
             placeholder="Search messages..."
             value={searchValue()!}
             onInput={(e) => search(e.currentTarget.value)}
@@ -339,11 +366,12 @@ export function ChannelHeader(props: Props) {
 
 const SearchBox = styled("input", {
   base: {
-    height: "40px",
-    width: "240px",
+    height: "var(--header-search-height, 40px)",
+    width: "var(--header-search-width, 240px)",
     paddingInline: "16px",
-    borderRadius: "var(--borderRadius-full)",
-    background: "var(--md-sys-color-surface-container-high)",
+    borderRadius: "var(--header-search-radius, var(--borderRadius-full))",
+    background:
+      "var(--header-search-background, var(--md-sys-color-surface-container-high))",
   },
 });
 
@@ -352,10 +380,11 @@ const SearchBox = styled("input", {
  */
 const Divider = styled("div", {
   base: {
-    height: "20px",
+    height: "var(--header-divider-height, 20px)",
     margin: "0px 5px",
     paddingLeft: "1px",
-    backgroundColor: "var(--md-sys-color-outline-variant)",
+    backgroundColor:
+      "var(--header-divider-color, var(--md-sys-color-outline-variant))",
   },
 });
 

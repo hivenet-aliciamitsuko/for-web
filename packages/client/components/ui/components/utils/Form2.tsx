@@ -20,6 +20,7 @@ import {
   Checkbox,
   FloatingSelect,
   Radio2,
+  Slider2,
   Text,
   TextField,
   typography,
@@ -372,10 +373,8 @@ function FormVirtualSelect<K, T>(props: {
       >
         {(item) => (
           <div
-            style={{
-              ...item.style,
-              width: "100%",
-            }}
+            style={item.style}
+            class={css({ width: "100%" })}
             onClick={() => {
               if (!props.multiple) {
                 props.control.setValue(
@@ -416,6 +415,28 @@ function FormVirtualSelect<K, T>(props: {
     </div>
   );
 }
+
+/**
+ * Form slider
+ */
+const FormSlider = (
+  props: {
+    control: IFormControl<number>;
+  } & Omit<ComponentProps<typeof Slider2>, "value">,
+) => {
+  const [local, remote] = splitProps(props, ["control"]);
+
+  return (
+    <Slider2
+      {...remote}
+      value={local.control.value}
+      onInput={(event) => {
+        local.control.setValue(event.currentTarget.value);
+        local.control.markDirty(true);
+      }}
+    />
+  );
+};
 
 /**
  * Form reset button
@@ -550,6 +571,7 @@ export const Form2 = {
   Radio: FormRadio,
   ButtonGroup: FormButtonGroup,
   VirtualSelect: FormVirtualSelect,
+  Slider: FormSlider,
   Reset: FormResetButton,
   Submit: FormSubmitButton,
   canSubmit,

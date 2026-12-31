@@ -38,13 +38,14 @@ export function SettingsModal(
   return (
     <Portal mount={document.getElementById("floating")!}>
       <div
+        inert={!props.show}
         style={{
           "z-index": 100,
           position: "fixed",
-          width: "100%",
-          height: "100vh",
           left: 0,
+          right: 0,
           top: 0,
+          bottom: 0,
           "pointer-events": "none",
         }}
       >
@@ -53,6 +54,8 @@ export function SettingsModal(
             <Motion.div
               ref={rootRef}
               class={settingsOverlay}
+              data-component="settings"
+              data-part="root"
               initial={{ opacity: 0, scale: 1.1 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 1.1 }}
@@ -82,7 +85,11 @@ const settingsOverlay =
   css({
     display: "flex",
     height: "100%",
+    // Background fills the screen, content stays inside the safe area
+    padding:
+      "var(--inset-top) var(--inset-right) var(--inset-bottom) var(--inset-left)",
     pointerEvents: "all",
-    color: "var(--md-sys-color-on-surface)",
-    background: "var(--md-sys-color-surface-container-highest)",
+    color: "var(--settings-foreground, var(--md-sys-color-on-surface))",
+    background:
+      "var(--settings-background, var(--md-sys-color-surface-container-highest))",
   });
